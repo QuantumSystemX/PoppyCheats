@@ -2,7 +2,7 @@
 
 In-game single-player mod for **Poppy Playtime Chapter 1 (Steam)**.
 
-## Version 0.1.5
+## Version 0.1.6
 
 PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod scripts provide game-specific features. The F4 panel uses the separate ModMenu shared framework.
 
@@ -29,7 +29,8 @@ PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod
 ### Visuals
 - Hide / show the player pawn.
 - Disable / restore player collision independently of movement mode.
-- Player size slider with reset to normal scale.
+- Player size control from 0.25x to 3.0x with reset.
+- One-click restore for player visibility and collision.
 
 ### Teleport
 - Save current position.
@@ -48,7 +49,10 @@ PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod
 - Read-only actor-name scan for GrabPack / Hand candidates. No ability unlock is claimed until the actual Chapter 1 implementation is identified.
 
 ### World and tools
+- Stop player momentum and level pitch/roll while preserving yaw.
 - Read-only world actor count diagnostic.
+- Keyword scans for doors, levers, switches, keys, collectibles, checkpoints, interactables, cameras and audio actors.
+- Nearby actor scan with approximate Unreal-unit distance from the player.
 - Short and long forward teleport using the pawn's forward vector.
 - Search actor names for Huggy/Wuggy, puzzle/door, GrabPack/hand, camera, audio, checkpoint/save, interactable and trigger candidates.
 - Inspect the player pawn's name, location, rotation, collision, damage flag and movement component.
@@ -103,6 +107,9 @@ PoppyCheatsBootstrap is a diagnostic native DLL experiment only. It is not the g
 - [x] Actor search, pawn inspection and runtime object counters
 - [x] Player momentum reset, rotation reset and scale control
 - [x] Enemy hide, freeze and reposition controls
+- [x] Player scale control and visual-state restore
+- [x] World keyword scans and nearby-actor distance listing
+- [x] Player momentum and rotation utility buttons
 - [ ] Verify menu input and panel rendering in Chapter 1
 - [ ] Verify player visibility and collision restoration
 - [ ] Verify enemy hide/freeze restoration and actor filtering
