@@ -67,10 +67,16 @@ claims that 50 failures were reproduced in a live Poppy Playtime session.
 
 The same audit also made enemy-name matching case-insensitive, removed duplicate Pawn/Character
 enumeration, made pacification fail when no candidates are found, preserved previously tracked
-enemy state during a failed repeated pacify operation, made empty actor enumeration distinct
-from enumeration errors, bounded world scan output and limits, validated nearby scan radii,
-deduplicated nearby/nearest/inspect results, rejected invalid distances, spread enemy teleport
-destinations, and registered only one Pawn spawn notification (which covers Character subclasses).
+enemy state during a failed repeated pacify operation, and allowed hidden/frozen states to be
+restored from retained actor references even when those actors no longer appear in the live scan.
+It also added a cached actor registry: one initial FindAllOf snapshot, incremental Actor notifications,
+IsA-based class filtering, and reuse by world, enemy, GrabPack and diagnostic scans. This avoids
+repeating the very slow global object-array scan on every button press. Respawn and spawn-triggered
+writes are queued through ExecuteInGameThread. World scan output and limits are bounded, nearby
+scan radii are validated, nearby/nearest/inspect results are deduplicated, invalid distances are
+rejected, enemy teleport destinations are spread, and one Pawn notification covers Character
+subclasses. The API audit also replaced non-reflected native calls for movement, damage state,
+visibility, rotation inspection and FOV with reflected properties/components.
 
 ## Verification status
 
