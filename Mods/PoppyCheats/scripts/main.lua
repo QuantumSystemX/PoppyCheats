@@ -132,7 +132,7 @@ ModMenu.Register({ id = "Enemies", title = "Enemies", tab = "Enemies", items = {
       onChange = function(on) safeApply("Enemy visibility", function() return Enemies.SetAllHidden(on) end) end },
     { type = "checkbox", id = "freezeEnemies", label = "Freeze Huggy / Wuggy AI Actors", default = false,
       onChange = function(on) safeApply("Enemy freeze", function() return Enemies.SetAllFrozen(on) end) end },
-    { type: "button", id: "bringEnemies", label = "Move Enemies Near Player",
+    { type = "button", id = "bringEnemies", label = "Move Enemies Near Player",
       onClick = function() Enemies.TeleportEnemiesToPlayer(getPawn()) end },
     { type = "label", label = "Detection is currently limited to Huggy/Wuggy names to avoid disabling puzzle helpers." },
     { type = "label", label = "Pacification disables actor collision; scripted chase logic may still run." },
