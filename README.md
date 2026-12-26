@@ -2,7 +2,19 @@
 
 In-game single-player mod for **Poppy Playtime Chapter 1 (Steam)**.
 
-## Version 0.1.22
+## Version 0.1.23
+
+### 0.1.23 audit fixes
+- All actor UObject checks and writes originating from NotifyOnNewObject are now marshalled onto the game thread; enemy spawn handling shares the actor registry listener instead of installing a second per-actor hook.
+- Actor registry listeners run only for newly discovered actors, replay pre-existing actors once, and disable live tracking if queueing fails.
+- Initial FindAllOf snapshot no longer falls back to unsafe synchronous work when game-thread scheduling is unavailable; Diagnostics reports the condition and offers manual refresh.
+- PlayerController hook retry registration is marshalled onto the game thread.
+- God Mode, movement values, FOV, player visibility, collision and scale now attempt rollback even when a setter throws after changing state; incomplete rollback keeps a recoverable toggle/state active.
+- No Clip and speed restore their independent properties even if another property restore fails; partial rollback remains retryable.
+- All menu checkbox callbacks and player module toggles reject non-boolean inputs instead of relying on Lua truthiness.
+- Numeric controls validate their declared UI ranges before mutating stored state.
+- The visual recovery action now also attempts to disable No Clip before restoring player collision.
+- Regression tests now cover setter exceptions, partial rollback, No Clip recovery and numeric/boolean input validation.
 
 ### 0.1.22 audit fixes
 - Enemy discovery now scans cached AActor instances instead of assuming every enemy derives from Pawn.
