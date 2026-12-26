@@ -35,8 +35,13 @@ end
 
 local function scanActors()
     local ok, actors = pcall(function() return FindAllOf("Actor") end)
-    if not ok or type(actors) ~= "table" then
+    if not ok then
         print("[PoppyCheats] Actor enumeration unavailable\n")
+        return nil
+    end
+    if actors == nil then return {} end
+    if type(actors) ~= "table" then
+        print("[PoppyCheats] Actor enumeration returned an unexpected value\n")
         return nil
     end
     return actors
