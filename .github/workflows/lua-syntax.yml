@@ -25,6 +25,8 @@ jobs:
           done
       - name: Run enemy state regression tests
         run: lua5.4 tests/enemies_state_test.lua
+      - name: Run player and utility regression tests
+        run: lua5.4 tests/player_utilities_test.lua
 
   build-bootstrap:
     runs-on: windows-latest
