@@ -85,11 +85,19 @@ function M.ApplyNoClip(pawn, enabled)
                 saved.mode = mode
             end
             pawn:SetActorEnableCollision(false)
+            if pawn:GetActorEnableCollision() ~= false then error("collision disable was not applied") end
             movement:SetMovementMode(5) -- MOVE_Flying
+            if movement.MovementMode ~= 5 then error("movement mode did not switch to Flying") end
         else
             if saved.mode ~= nil and not movement then error("movement component unavailable; original movement mode retained for retry") end
-            if saved.mode ~= nil then movement:SetMovementMode(saved.mode) end
-            if saved.collision ~= nil then pawn:SetActorEnableCollision(saved.collision) end
+            if saved.mode ~= nil then
+                movement:SetMovementMode(saved.mode)
+                if movement.MovementMode ~= saved.mode then error("original movement mode was not restored") end
+            end
+            if saved.collision ~= nil then
+                pawn:SetActorEnableCollision(saved.collision)
+                if pawn:GetActorEnableCollision() ~= saved.collision then error("original collision state was not restored") end
+            end
             saved.collision, saved.mode = nil, nil
         end
     end)
