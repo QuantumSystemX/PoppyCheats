@@ -4,6 +4,7 @@ local Player = require("player")
 local Enemies = require("enemies")
 local Extras = require("extras")
 local World = require("world")
+local Expansions = require("expansions")
 
 local state = {
     godMode = false, noClip = false, speedEnabled = false, speedMultiplier = 3.0,
@@ -45,9 +46,9 @@ local function refreshMovement()
 end
 
 ModMenu.Init({
-    title = "PoppyCheats 0.1.8", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.9", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
-    tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Diagnostics", "Settings", "Info" },
+    tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Expansions", "Diagnostics", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
 })
 
@@ -232,6 +233,16 @@ ModMenu.Register({ id = "Tools", title = "Tools", tab = "Tools", items = {
     { type = "label", label = "Teleport distances are world units and may cross level geometry." },
 } })
 
+ModMenu.Register({ id = "Expansions", title = "Expansions", tab = "Expansions", items = {
+    { type = "label", label = "Cross-chapter expansion catalog: Chapter 2 through Chapter 5." },
+    { type = "label", label = "Hands: Green, Purple Rocket, Orange Flare, Omni, Pressure and Conduct." },
+    { type = "label", label = "Maps: Game Station, Musical Memory, Wack-a-Wuggy, Playcare, Home Sweet Home, School, Playhouse, Safe Haven, Prison and Chapter 5 areas." },
+    { type = "button", id = "listExpansions", label = "List All Expansion Content (Log)",
+      onClick = function() Expansions.PrintCatalog(log) end },
+    { type = "label", label = "Important: this is a catalog only. Cross-chapter models, textures, level packages and gameplay logic are not yet installed or loadable in Chapter 1." },
+    { type = "label", label = "Map porting requires compatible cooked assets, package mounting and a tested level-loading path. Do not copy copyrighted game assets into this repository." },
+} })
+
 ModMenu.Register({ id = "Diagnostics", title = "Diagnostics", tab = "Diagnostics", items = {
     { type = "button", id = "countObjects", label = "Count Runtime Objects",
       onClick = function() Extras.CountActors() end },
@@ -263,7 +274,7 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
       end },
 } })
 
-ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.8", tab = "Info", items = {
+ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.9", tab = "Info", items = {
     { type = "label", label = "F4 — open / close menu" },
     { type = "label", label = "Runtime: UE4SS + ModMenu shared framework" },
     { type = "label", label = "God Mode blocks standard Unreal damage; scripted kills may bypass it." },
