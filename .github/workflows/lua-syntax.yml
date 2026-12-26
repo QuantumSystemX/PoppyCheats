@@ -23,6 +23,8 @@ jobs:
             echo "Checking $file"
             luac5.4 -p "$file"
           done
+      - name: Run enemy state regression tests
+        run: lua5.4 tests/enemies_state_test.lua
 
   build-bootstrap:
     runs-on: windows-latest
