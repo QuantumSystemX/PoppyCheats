@@ -107,17 +107,29 @@ function M.ApplyNoClip(pawn, enabled)
             movement:SetMovementMode(5, 0) -- MOVE_Flying
             if movement.MovementMode ~= 5 then error("movement mode did not switch to Flying") end
         else
-            if saved.mode ~= nil and not movement then error("movement component unavailable; original movement mode retained for retry") end
+            local restoreErrors = {}
             if saved.mode ~= nil then
-                movement:SetMovementMode(saved.mode, saved.customMode or 0)
-                if movement.MovementMode ~= saved.mode then error("original movement mode was not restored") end
-                if saved.mode == 6 and movement.CustomMovementMode ~= saved.customMode then error("original custom movement sub-mode was not restored") end
+                if not movement then
+                    restoreErrors[#restoreErrors + 1] = "movement component unavailable; original movement mode retained for retry"
+                else
+                    local modeOk, modeErr = pcall(function()
+                        movement:SetMovementMode(saved.mode, saved.customMode or 0)
+                        if movement.MovementMode ~= saved.mode then error("original movement mode was not restored") end
+                        if saved.mode == 6 and movement.CustomMovementMode ~= saved.customMode then error("original custom movement sub-mode was not restored") end
+                    end)
+                    if modeOk then saved.mode, saved.customMode = nil, nil
+                    else restoreErrors[#restoreErrors + 1] = tostring(modeErr) end
+                end
             end
             if saved.collision ~= nil then
-                pawn:SetActorEnableCollision(saved.collision)
-                if pawn:GetActorEnableCollision() ~= saved.collision then error("original collision state was not restored") end
+                local collisionOk, collisionErr = pcall(function()
+                    pawn:SetActorEnableCollision(saved.collision)
+                    if pawn:GetActorEnableCollision() ~= saved.collision then error("original collision state was not restored") end
+                end)
+                if collisionOk then saved.collision = nil
+                else restoreErrors[#restoreErrors + 1] = tostring(collisionErr) end
             end
-            saved.collision, saved.mode, saved.customMode = nil, nil, nil
+            if #restoreErrors > 0 then error(table.concat(restoreErrors, "; ")) end
         end
     end)
     local partial = false
@@ -176,19 +188,26 @@ function M.ApplySpeed(pawn, enabled, multiplier)
                 error("engine did not apply speed values")
             end
         else
+            local restoreErrors = {}
             if saved.walkSpeed ~= nil then
-                movement.MaxWalkSpeed = saved.walkSpeed
-                if not finite(movement.MaxWalkSpeed) or math.abs(movement.MaxWalkSpeed - saved.walkSpeed) > 0.05 then
-                    error("engine did not restore MaxWalkSpeed")
-                end
+                local walkOk, walkErr = pcall(function()
+                    movement.MaxWalkSpeed = saved.walkSpeed
+                    if not finite(movement.MaxWalkSpeed) or math.abs(movement.MaxWalkSpeed - saved.walkSpeed) > 0.05 then
+                        error("engine did not restore MaxWalkSpeed")
+                    end
+                end)
+                if walkOk then saved.walkSpeed = nil else restoreErrors[#restoreErrors + 1] = tostring(walkErr) end
             end
             if saved.flySpeed ~= nil then
-                movement.MaxFlySpeed = saved.flySpeed
-                if not finite(movement.MaxFlySpeed) or math.abs(movement.MaxFlySpeed - saved.flySpeed) > 0.05 then
-                    error("engine did not restore MaxFlySpeed")
-                end
+                local flyOk, flyErr = pcall(function()
+                    movement.MaxFlySpeed = saved.flySpeed
+                    if not finite(movement.MaxFlySpeed) or math.abs(movement.MaxFlySpeed - saved.flySpeed) > 0.05 then
+                        error("engine did not restore MaxFlySpeed")
+                    end
+                end)
+                if flyOk then saved.flySpeed = nil else restoreErrors[#restoreErrors + 1] = tostring(flyErr) end
             end
-            saved.walkSpeed, saved.flySpeed = nil, nil
+            if #restoreErrors > 0 then error(table.concat(restoreErrors, "; ")) end
         end
     end)
     local partial = false
