@@ -30,7 +30,7 @@ In-game single-player mod for **Poppy Playtime Chapter 1 (Steam)**.
 - Rotation reset, actor tick changes and Stop All Momentum now verify the resulting state; scale/rotation/teleport rollback paths also verify restoration.
 - World scans compare actor addresses instead of wrapper identity and reject malformed keyword filters.
 - Actor diagnostics distinguish unavailable class lookups from a genuine zero count.
-- Added isolated Lua regression suites with 172 assertions covering enemy spawn/toggles/partial restore/rollback/teleport plus player movement, No Clip, God Mode, FOV, scale, collision, rotation and utility behavior; they run in GitHub Actions.
+- Added isolated Lua regression suites with 196 assertions covering enemy spawn/toggles/partial restore/rollback/teleport plus player movement, No Clip, God Mode, FOV, scale, collision, rotation and utility behavior; they run in GitHub Actions.
 
 ### 0.1.21 audit fixes
 - Hardened finite-number validation for movement, teleport, FOV and scale inputs.
