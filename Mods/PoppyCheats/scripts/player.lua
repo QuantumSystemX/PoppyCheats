@@ -20,19 +20,28 @@ local function movementOf(pawn)
     return nil
 end
 
-function M.SetCurrentPawn(pawn) if valid(pawn) then currentPawn = pawn end end
+function M.SetCurrentPawn(pawn)
+    if valid(pawn) then currentPawn = pawn; return true end
+    return false
+end
 function M.GetCurrentPawn() if valid(currentPawn) then return currentPawn end return nil end
 
 function M.ApplyGodMode(pawn, enabled)
     if not valid(pawn) then pawn = currentPawn end
     if not valid(pawn) then return false end
+    currentPawn = pawn
     enabled = enabled == true
     local saved = savedFor(pawn)
     local ok, err = pcall(function()
         if enabled then
             if saved.canBeDamaged == nil then
-                local readOk, original = pcall(function() return pawn:GetCanBeDamaged() end)
-                if not readOk then error("cannot read original damage state: " .. tostring(original)) end
+                local readOk, original = pcall(function() return pawn.bCanBeDamaged end)
+                if not readOk or original == nil then
+                    readOk, original = pcall(function() return pawn:CanBeDamaged() end)
+                end
+                if not readOk or original == nil then
+                    error("cannot read AActor.bCanBeDamaged / CanBeDamaged")
+                end
                 saved.canBeDamaged = original == true
             end
             pawn:SetCanBeDamaged(false)
@@ -95,15 +104,27 @@ function M.ApplySpeed(pawn, enabled, multiplier)
     return ok
 end
 
+local function propertyTarget(pawn, movement, property)
+    -- ACharacter::JumpMaxCount belongs to the character, not CharacterMovement.
+    if property == "JumpMaxCount" then return pawn end
+    return movement
+end
+
 function M.SetMovementValue(pawn, property, value)
     if not valid(pawn) then pawn = currentPawn end
+    if not valid(pawn) then return false end
     local movement = movementOf(pawn)
-    if not movement then return false end
+    local target = propertyTarget(pawn, movement, property)
+    if not valid(target) then return false end
     local saved = savedFor(pawn)
+    local key = "base_" .. property
     local ok, err = pcall(function()
-        local key = "base_" .. property
-        if saved[key] == nil then saved[key] = movement[property] end
-        movement[property] = value
+        if saved[key] == nil then
+            local original = target[property]
+            if original == nil then error("property unavailable: " .. property) end
+            saved[key] = original
+        end
+        target[property] = value
     end)
     if not ok then print("[PoppyCheats] " .. property .. " error: " .. tostring(err) .. "\n") end
     return ok
@@ -111,13 +132,19 @@ end
 
 function M.SetMovementMultiplier(pawn, property, multiplier)
     if not valid(pawn) then pawn = currentPawn end
+    if not valid(pawn) then return false end
     local movement = movementOf(pawn)
-    if not movement then return false end
+    local target = propertyTarget(pawn, movement, property)
+    if not valid(target) then return false end
     local saved = savedFor(pawn)
+    local key = "base_" .. property
     local ok, err = pcall(function()
-        local key = "base_" .. property
-        if saved[key] == nil then saved[key] = movement[property] end
-        movement[property] = saved[key] * multiplier
+        if saved[key] == nil then
+            local original = target[property]
+            if type(original) ~= "number" then error("numeric property unavailable: " .. property) end
+            saved[key] = original
+        end
+        target[property] = saved[key] * multiplier
     end)
     if not ok then print("[PoppyCheats] " .. property .. " multiplier error: " .. tostring(err) .. "\n") end
     return ok
@@ -125,13 +152,16 @@ end
 
 function M.ResetMovementValue(pawn, property)
     if not valid(pawn) then pawn = currentPawn end
+    if not valid(pawn) then return false end
     local movement = movementOf(pawn)
-    if not movement then return false end
+    local target = propertyTarget(pawn, movement, property)
+    if not valid(target) then return false end
     local saved = savedFor(pawn)
     local key = "base_" .. property
     if saved[key] == nil then return true end
-    local ok = pcall(function() movement[property] = saved[key] end)
-    if ok then saved[key] = nil end
+    local ok, err = pcall(function() target[property] = saved[key] end)
+    if ok then saved[key] = nil
+    else print("[PoppyCheats] " .. property .. " reset error: " .. tostring(err) .. "\n") end
     return ok
 end
 
@@ -189,16 +219,6 @@ function M.ResetFOV(controller)
     return err
 end
 
-local damageHooksInstalled = false
-function M.InstallDamageHooks()
-    if damageHooksInstalled then return end
-    damageHooksInstalled = true
-    local function zeroDamage(self, damageParam)
-        if not godModeEnabled or not valid(self) or not valid(currentPawn) or self ~= currentPawn then return end
-        if damageParam and damageParam.set then pcall(function() damageParam:set(0.0) end) end
-    end
-    pcall(function() RegisterHook("/Script/Engine.Actor:ReceiveAnyDamage", function(self, Damage) zeroDamage(self, Damage) end) end)
-    pcall(function() RegisterHook("/Script/Engine.Actor:ReceivePointDamage", function(self, Damage) zeroDamage(self, Damage) end) end)
-    pcall(function() RegisterHook("/Script/Engine.Actor:ReceiveRadialDamage", function(self, DamageReceived) zeroDamage(self, DamageReceived) end) end)
-end
+-- God Mode uses AActor:SetCanBeDamaged(false). No unsafe post-damage
+-- parameter hooks are installed; those callbacks cannot reliably undo damage.
 return M
