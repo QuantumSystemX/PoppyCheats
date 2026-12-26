@@ -5,7 +5,7 @@ local Enemies = require("enemies")
 
 local state = {
     godMode = false, noClip = false, speedEnabled = false, speedMultiplier = 3.0,
-    jumpMultiplier = 1.0, gravityMultiplier = 1.0, airControl = 0.5,
+    jumpMultiplier = 1.0, gravityMultiplier = 1.0, airControl = 0.5, infiniteJump = false,
     fov = 90.0, noMonsters = false, savedLocation = nil,
     teleportX = 0.0, teleportY = 0.0, teleportZ = 0.0,
 }
@@ -82,7 +82,8 @@ ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items 
       onClick = function() state.airControl = 0.5; Player.ResetMovementValue(getPawn(), "AirControl"); ModMenu.Set("Movement", "airControl", 0.5) end },
     { type = "checkbox", id = "infiniteJump", label = "Infinite / Multi Jump", default = false,
       onChange = function(on)
-          if on then
+          state.infiniteJump = on == true
+          if state.infiniteJump then
               safeApply("Infinite Jump", function() return Player.SetMovementValue(getPawn(), "JumpMaxCount", 99) end)
           else
               Player.ResetMovementValue(getPawn(), "JumpMaxCount")
@@ -166,6 +167,9 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
           Player.ResetMovementValue(getPawn(), "JumpZVelocity")
           Player.ResetMovementValue(getPawn(), "GravityScale")
           Player.ResetMovementValue(getPawn(), "AirControl")
+          state.infiniteJump = false
+          Player.ResetMovementValue(getPawn(), "JumpMaxCount")
+          ModMenu.Set("Movement", "infiniteJump", false)
           ModMenu.Set("Movement", "speedToggle", false); ModMenu.Set("Movement", "speedMultiplier", 3.0)
           ModMenu.Set("Movement", "jumpMultiplier", 1.0); ModMenu.Set("Movement", "gravityMultiplier", 1.0)
           ModMenu.Set("Movement", "airControl", 0.5)
@@ -191,6 +195,7 @@ RegisterHook("/Script/Engine.PlayerController:ClientRestart", function(Context, 
         if state.jumpMultiplier ~= 1.0 then Player.SetMovementMultiplier(pawn, "JumpZVelocity", state.jumpMultiplier) end
         if state.gravityMultiplier ~= 1.0 then Player.SetMovementMultiplier(pawn, "GravityScale", state.gravityMultiplier) end
         if state.airControl ~= 0.5 then Player.SetMovementValue(pawn, "AirControl", state.airControl) end
+        if state.infiniteJump then Player.SetMovementValue(pawn, "JumpMaxCount", 99) end
     end
 end)
 RegisterHook("/Script/Engine.Controller:Possess", function(Context, NewPawn)
