@@ -95,4 +95,78 @@ function M.ScanNearby(pawn, radius)
     return found
 end
 
+
+function M.ScanNearest(pawn, limit)
+    if not valid(pawn) then
+        print("[PoppyCheats] Nearest scan: player pawn unavailable\\n")
+        return 0
+    end
+    local origin = location(pawn)
+    if not origin then
+        print("[PoppyCheats] Nearest scan: player location unavailable\\n")
+        return 0
+    end
+    limit = math.max(1, math.min(tonumber(limit) or 20, 100))
+    local ok, actors = pcall(function() return FindAllOf("Actor") end)
+    if not ok or not actors then
+        print("[PoppyCheats] Nearest scan unavailable\\n")
+        return 0
+    end
+    local entries = {}
+    for _, actor in pairs(actors) do
+        if valid(actor) and actor ~= pawn then
+            local pos, name = location(actor), actorName(actor)
+            if pos and name then
+                entries[#entries + 1] = { actor = actor, name = name, distance = distance(origin, pos), pos = pos }
+            end
+        end
+    end
+    table.sort(entries, function(a, b) return a.distance < b.distance end)
+    local shown = math.min(limit, #entries)
+    for i = 1, shown do
+        local item = entries[i]
+        print(string.format("[PoppyCheats] #%d %.1f units: %s | %.1f %.1f %.1f\\n",
+            i, item.distance, item.name, item.pos.X, item.pos.Y, item.pos.Z))
+    end
+    print(string.format("[PoppyCheats] Nearest scan complete: listed %d of %d actors\\n", shown, #entries))
+    return shown
+end
+
+function M.InspectMatches(keywords, limit)
+    keywords = keywords or {}
+    limit = math.max(1, math.min(tonumber(limit) or 40, 100))
+    local ok, actors = pcall(function() return FindAllOf("Actor") end)
+    if not ok or not actors then
+        print("[PoppyCheats] World inspect unavailable\\n")
+        return 0
+    end
+    local inspected = 0
+    for _, actor in pairs(actors) do
+        if valid(actor) and inspected < limit then
+            local name = actorName(actor)
+            local match = name ~= nil and #keywords == 0
+            if name and not match then
+                local candidate = lower(name)
+                for _, word in ipairs(keywords) do
+                    if string.find(candidate, lower(word), 1, true) then match = true; break end
+                end
+            end
+            if match then
+                inspected = inspected + 1
+                local pos = location(actor)
+                local collisionOk, collision = pcall(function() return actor:GetActorEnableCollision() end)
+                local hiddenOk, hidden = pcall(function() return actor:IsHidden() end)
+                local classOk, className = pcall(function() return actor:GetClass():GetFullName() end)
+                local positionText = pos and string.format("X %.1f Y %.1f Z %.1f", pos.X, pos.Y, pos.Z) or "unavailable"
+                print(string.format("[PoppyCheats] Inspect #%d: %s | class=%s | %s | collision=%s | hidden=%s\\n",
+                    inspected, name, classOk and tostring(className) or "unknown", positionText,
+                    collisionOk and tostring(collision) or "unknown",
+                    hiddenOk and tostring(hidden) or "unknown"))
+            end
+        end
+    end
+    print(string.format("[PoppyCheats] World inspect complete: %d objects\\n", inspected))
+    return inspected
+end
+
 return M
