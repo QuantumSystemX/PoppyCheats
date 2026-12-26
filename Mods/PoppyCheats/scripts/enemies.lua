@@ -94,11 +94,12 @@ function M.SetPacified(value)
         success = scanSuccess
     else
         for key, saved in pairs(tracked) do
-            if isValid(saved.actor) then
+            if not isValid(saved.actor) then
+                tracked[key] = nil
+            else
                 local ok = pcall(function() saved.actor:SetActorEnableCollision(saved.collision) end)
-                if not ok then success = false end
+                if ok then tracked[key] = nil else success = false end
             end
-            tracked[key] = nil
         end
     end
     return success
@@ -151,19 +152,29 @@ function M.SetFrozenActor(actor, value)
 end
 
 function M.SetAllHidden(value)
+    local previous = hidden
     hidden = value == true
-    local success = true
-    for _, actor in ipairs(collectEnemies()) do
+    local actors, success = collectEnemies(), true
+    for _, actor in ipairs(actors) do
         if not M.SetHiddenActor(actor, hidden) then success = false end
+    end
+    if not success then
+        hidden = previous
+        for _, actor in ipairs(actors) do M.SetHiddenActor(actor, previous) end
     end
     return success
 end
 
 function M.SetAllFrozen(value)
+    local previous = frozen
     frozen = value == true
-    local success = true
-    for _, actor in ipairs(collectEnemies()) do
+    local actors, success = collectEnemies(), true
+    for _, actor in ipairs(actors) do
         if not M.SetFrozenActor(actor, frozen) then success = false end
+    end
+    if not success then
+        frozen = previous
+        for _, actor in ipairs(actors) do M.SetFrozenActor(actor, previous) end
     end
     return success
 end
