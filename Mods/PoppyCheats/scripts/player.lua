@@ -164,8 +164,18 @@ function M.ApplySpeed(pawn, enabled, multiplier)
                 error("engine did not apply speed values")
             end
         else
-            if saved.walkSpeed ~= nil then movement.MaxWalkSpeed = saved.walkSpeed end
-            if saved.flySpeed ~= nil then movement.MaxFlySpeed = saved.flySpeed end
+            if saved.walkSpeed ~= nil then
+                movement.MaxWalkSpeed = saved.walkSpeed
+                if not finite(movement.MaxWalkSpeed) or math.abs(movement.MaxWalkSpeed - saved.walkSpeed) > 0.05 then
+                    error("engine did not restore MaxWalkSpeed")
+                end
+            end
+            if saved.flySpeed ~= nil then
+                movement.MaxFlySpeed = saved.flySpeed
+                if not finite(movement.MaxFlySpeed) or math.abs(movement.MaxFlySpeed - saved.flySpeed) > 0.05 then
+                    error("engine did not restore MaxFlySpeed")
+                end
+            end
             saved.walkSpeed, saved.flySpeed = nil, nil
         end
     end)
