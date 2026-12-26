@@ -196,9 +196,10 @@ ModMenu.Register({ id = "Camera", title = "Camera", tab = "Camera", items = {
 ModMenu.Register({ id = "Teleport", title = "Teleport", tab = "Teleport", items = {
     { type = "button", id = "savePosition", label = "Save Current Position",
       onClick = function()
-          state.savedLocation = Player.GetPosition(getPawn())
-          if state.savedLocation then
-              state.teleportX, state.teleportY, state.teleportZ = state.savedLocation.X, state.savedLocation.Y, state.savedLocation.Z
+          local position = Player.GetPosition(getPawn())
+          if position then
+              state.savedLocation = position
+              state.teleportX, state.teleportY, state.teleportZ = position.X, position.Y, position.Z
               ModMenu.Set("Teleport", "x", state.teleportX); ModMenu.Set("Teleport", "y", state.teleportY); ModMenu.Set("Teleport", "z", state.teleportZ)
               log(string.format("Saved position: %.1f / %.1f / %.1f", state.teleportX, state.teleportY, state.teleportZ))
           else log("Could not read position") end
