@@ -91,8 +91,11 @@ end
 
 function M.TeleportForward(pawn, distance)
     if not valid(pawn) or not finite(distance) or math.abs(distance) > 100000 then return false end
+    local original
     local ok, err = pcall(function()
         local location = pawn:K2_GetActorLocation()
+        if not location or not finite(location.X) or not finite(location.Y) or not finite(location.Z) then error("current location unavailable") end
+        original = { X = location.X, Y = location.Y, Z = location.Z }
         local forward = pawn:GetActorForwardVector()
         if not location or not forward or not finite(location.X) or not finite(location.Y) or not finite(location.Z)
             or not finite(forward.X) or not finite(forward.Y) or not finite(forward.Z) then error("position or forward vector unavailable") end
@@ -112,7 +115,16 @@ function M.TeleportForward(pawn, distance)
             or math.abs(actual.X - target.X) > 1.0 or math.abs(actual.Y - target.Y) > 1.0
             or math.abs(actual.Z - target.Z) > 1.0 then error("engine location does not match requested destination") end
     end)
-    if not ok then print("[PoppyCheats] Forward teleport error: " .. tostring(err) .. "\\n") end
+    if not ok then
+        if original and valid(pawn) then
+            local rollbackOk = pcall(function()
+                local restored = pawn:K2_SetActorLocation(original, false, {}, true)
+                if restored ~= true then error("rollback was not confirmed") end
+            end)
+            if not rollbackOk then print("[PoppyCheats] Forward teleport rollback failed\\n") end
+        end
+        print("[PoppyCheats] Forward teleport error: " .. tostring(err) .. "\\n")
+    end
     return ok
 end
 
@@ -228,9 +240,11 @@ end
 
 function M.ResetPlayerRotation(pawn)
     if not valid(pawn) then return false end
+    local original
     local ok, err = pcall(function()
         local current = pawn:K2_GetActorRotation()
-        if not current or not finite(current.Yaw) then error("current yaw unavailable") end
+        if not current or not finite(current.Pitch) or not finite(current.Yaw) or not finite(current.Roll) then error("current rotation unavailable") end
+        original = { Pitch = current.Pitch, Yaw = current.Yaw, Roll = current.Roll }
         local changed = pawn:K2_SetActorRotation({ Pitch = 0.0, Yaw = current.Yaw, Roll = 0.0 }, false)
         if changed ~= true then error("engine did not confirm rotation") end
         local restored = pawn:K2_GetActorRotation()
@@ -239,7 +253,12 @@ function M.ResetPlayerRotation(pawn)
             error("pitch and roll did not reset")
         end
     end)
-    if not ok then print("[PoppyCheats] Rotation reset error: " .. tostring(err) .. "\\n") end
+    if not ok then
+        if original and valid(pawn) then
+            pcall(function() pawn:K2_SetActorRotation(original, false) end)
+        end
+        print("[PoppyCheats] Rotation reset error: " .. tostring(err) .. "\\n")
+    end
     return ok
 end
 
