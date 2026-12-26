@@ -13,6 +13,9 @@ In-game single-player mod for **Poppy Playtime Chapter 1 (Steam)**.
 - Deduplicated actor scans, bounded diagnostic output, and validated scan radii / result limits.
 - Made enemy matching case-insensitive, removed duplicate Pawn/Character enumeration, and improved restore tracking.
 - Replaced non-reflected native getter/setter calls with reflected component/property access for movement, damage state, visibility, rotation inspection and FOV.
+- Added a cached actor registry: the global FindAllOf snapshot is taken once, new actors are tracked through NotifyOnNewObject, and diagnostics reuse the cache.
+- Queued respawn and enemy-spawn UObject changes onto the UE game thread.
+- Preserved custom movement sub-modes during No Clip restoration and retained hidden/frozen enemy references for later restore.
 - Added rollback when switching from No Clip to the independent collision toggle fails.
 
 
