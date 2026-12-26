@@ -432,6 +432,7 @@ end
 
 function M.SetFOV(controller, value, pawnOverride)
     if not valid(controller) or not finite(value) or value < 1 or value > 179 then return false end
+    local partial = false
     local ok, err = pcall(function()
         local target, property, usingDefaultFOV = fovTarget(controller, pawnOverride)
         if not valid(target) or not property then error("no reflected CameraComponent.FieldOfView or PlayerCameraManager.DefaultFOV") end
@@ -454,16 +455,27 @@ function M.SetFOV(controller, value, pawnOverride)
             saved = { target = target, property = property, value = previous }
             originalFOV[key] = saved
         end
-        target[property] = value
-        local applied = target[property]
-        if not finite(applied) or math.abs(applied - value) > 0.1 then
-            pcall(function() target[property] = previous end)
-            error("engine did not apply requested FOV property; rollback attempted")
+        local applyOk, applyErr = pcall(function()
+            target[property] = value
+            local applied = target[property]
+            if not finite(applied) or math.abs(applied - value) > 0.1 then error("engine did not apply requested FOV property") end
+        end)
+        if not applyOk then
+            local rollbackOk = pcall(function()
+                target[property] = previous
+                local restored = target[property]
+                if not finite(restored) or math.abs(restored - previous) > 0.1 then error("FOV rollback was not confirmed") end
+            end)
+            if not rollbackOk then
+                partial = true
+                error("FOV setter failed and rollback failed: " .. tostring(applyErr))
+            end
+            error("FOV setter failed; previous value restored: " .. tostring(applyErr))
         end
         if usingDefaultFOV then print("[PoppyCheats] Warning: no CameraComponent found; PlayerCameraManager.DefaultFOV changed, but active view FOV may be controlled elsewhere.\n") end
     end)
     if not ok then print("[PoppyCheats] FOV error: " .. tostring(err) .. "\n") end
-    return ok
+    return ok or partial
 end
 
 function M.ResetFOV(controller)
