@@ -116,7 +116,15 @@ ModMenu.Register({ id = "Camera", title = "Camera", tab = "Camera", items = {
     { type = "number", id = "fov", label = "Field of View", default = 90.0, min = 50.0, max = 130.0,
       onChange = function(v) state.fov = v; safeApply("FOV", function() return Player.SetFOV(getController(), v) end) end },
     { type = "button", id = "resetFov", label = "Reset FOV",
-      onClick = function() state.fov = 90.0; safeApply("FOV reset", function() return Player.ResetFOV(getController()) end); ModMenu.Set("Camera", "fov", 90.0) end },
+      onClick = function()
+          local ok, original = pcall(function() return Player.ResetFOV(getController()) end)
+          if ok and type(original) == "number" then
+              state.fov = original
+              ModMenu.Set("Camera", "fov", original)
+          elseif not ok or original == false then
+              log("FOV reset failed")
+          end
+      end },
 } })
 
 ModMenu.Register({ id = "Teleport", title = "Teleport", tab = "Teleport", items = {
