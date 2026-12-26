@@ -240,11 +240,11 @@ function M.StopPlayerVelocity(pawn)
         if not valid(movement) then error("CharacterMovement component unavailable through reflection") end
         movement:StopMovementImmediately()
         local velocity = movement.Velocity
-        if velocity ~= nil then
-            if not finite(velocity.X) or not finite(velocity.Y) or not finite(velocity.Z)
-                or math.abs(velocity.X) > 0.5 or math.abs(velocity.Y) > 0.5 or math.abs(velocity.Z) > 0.5 then
-                error("movement velocity did not settle to zero")
-            end
+        if not velocity or not finite(velocity.X) or not finite(velocity.Y) or not finite(velocity.Z) then
+            error("movement velocity property is unavailable for verification")
+        end
+        if math.abs(velocity.X) > 0.5 or math.abs(velocity.Y) > 0.5 or math.abs(velocity.Z) > 0.5 then
+            error("movement velocity did not settle to zero")
         end
     end)
     if not ok then print("[PoppyCheats] Stop velocity error: " .. tostring(err) .. "\n") end
@@ -261,14 +261,24 @@ function M.ResetPlayerRotation(pawn)
         local changed = pawn:K2_SetActorRotation({ Pitch = 0.0, Yaw = current.Yaw, Roll = 0.0 }, false)
         if changed ~= true then error("engine did not confirm rotation") end
         local restored = pawn:K2_GetActorRotation()
-        if not restored or not finite(restored.Pitch) or not finite(restored.Roll)
-            or math.abs(restored.Pitch) > 0.1 or math.abs(restored.Roll) > 0.1 then
+        if not restored or not finite(restored.Pitch) or not finite(restored.Yaw) or not finite(restored.Roll)
+            or math.abs(restored.Pitch) > 0.1 or math.abs(restored.Roll) > 0.1
+            or math.abs(restored.Yaw - current.Yaw) > 0.1 then
             error("pitch and roll did not reset")
         end
     end)
     if not ok then
         if original and valid(pawn) then
-            pcall(function() pawn:K2_SetActorRotation(original, false) end)
+            local rollbackOk = pcall(function()
+                local restored = pawn:K2_SetActorRotation(original, false)
+                if restored ~= true then error("rotation rollback setter failed") end
+                local actual = pawn:K2_GetActorRotation()
+                if not actual or not finite(actual.Pitch) or not finite(actual.Yaw) or not finite(actual.Roll)
+                    or math.abs(actual.Pitch - original.Pitch) > 0.1
+                    or math.abs(actual.Yaw - original.Yaw) > 0.1
+                    or math.abs(actual.Roll - original.Roll) > 0.1 then error("rotation rollback was not confirmed") end
+            end)
+            if not rollbackOk then print("[PoppyCheats] Rotation rollback failed\\n") end
         end
         print("[PoppyCheats] Rotation reset error: " .. tostring(err) .. "\n")
     end
@@ -300,8 +310,17 @@ function M.SetPlayerScale(pawn, scale)
         local applied = pawn:GetActorScale3D()
         if not applied or not finite(applied.X) or not finite(applied.Y) or not finite(applied.Z)
             or math.abs(applied.X - x) > 0.001 or math.abs(applied.Y - y) > 0.001 or math.abs(applied.Z - z) > 0.001 then
-            pcall(function() pawn:SetActorScale3D(previous) end)
-            error("engine did not apply player scale; previous scale rollback attempted")
+            local rollbackOk = pcall(function()
+                pawn:SetActorScale3D(previous)
+                local restored = pawn:GetActorScale3D()
+                if not restored or not finite(restored.X) or not finite(restored.Y) or not finite(restored.Z)
+                    or math.abs(restored.X - previous.X) > 0.001
+                    or math.abs(restored.Y - previous.Y) > 0.001 or math.abs(restored.Z - previous.Z) > 0.001 then
+                    error("scale rollback was not confirmed")
+                end
+            end)
+            if not rollbackOk then error("engine did not apply player scale and rollback failed") end
+            error("engine did not apply player scale; previous scale restored")
         end
     end)
     if not ok then print("[PoppyCheats] Scale error: " .. tostring(err) .. "\n") end
