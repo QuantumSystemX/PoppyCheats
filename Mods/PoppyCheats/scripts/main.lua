@@ -3,106 +3,191 @@ local UEHelpers = require("UEHelpers")
 local Player = require("player")
 local Enemies = require("enemies")
 
-local state = { godMode = false, noClip = false, speed = false, noMonsters = false, savedLocation = nil }
-
-local function log(message)
-    print("[PoppyCheats] " .. tostring(message) .. "\n")
-end
-
-local function getPawn()
+local state = {
+    godMode = false, noClip = false, speedEnabled = false, speedMultiplier = 3.0,
+    jumpMultiplier = 1.0, gravityMultiplier = 1.0, airControl = 0.5,
+    fov = 90.0, noMonsters = false, savedLocation = nil,
+    teleportX = 0.0, teleportY = 0.0, teleportZ = 0.0,
+}
+local function log(message) print("[PoppyCheats] " .. tostring(message) .. "\n") end
+local function getController()
     local ok, controller = pcall(function() return UEHelpers:GetPlayerController() end)
-    if not ok or not controller or not controller:IsValid() then return nil end
-    local okPawn, pawn = pcall(function() return controller.Pawn end)
-    if not okPawn or not pawn or not pawn:IsValid() then return nil end
-    return pawn
+    if ok and controller and controller:IsValid() then return controller end
+    return nil
 end
-
-local function applyPlayerFeatures()
-    local pawn = getPawn()
-    if not pawn then return end
-    Player.ApplyGodMode(pawn, state.godMode)
-    Player.ApplyNoClip(pawn, state.noClip)
-    Player.ApplySpeed(pawn, state.speed, 3.0)
+local function getPawn()
+    local controller = getController()
+    if controller then
+        local ok, pawn = pcall(function() return controller.Pawn end)
+        if ok and pawn and pawn:IsValid() then return pawn end
+    end
+    return Player.GetCurrentPawn()
 end
-
-local function setFeature(key, value, apply)
+local function safeApply(name, callback)
+    local ok, result = pcall(callback)
+    if not ok then log(name .. " failed: " .. tostring(result)); return false end
+    if result == false then log(name .. " unavailable on current player") end
+    return result ~= false
+end
+local function setToggle(key, value, callback)
     state[key] = value == true
-    local ok, err = pcall(apply, state[key])
-    if not ok then log("Feature " .. key .. " failed: " .. tostring(err)) end
+    safeApply(key, function() return callback(state[key]) end)
+end
+local function refreshMovement()
+    local pawn = getPawn()
+    if not pawn then log("Player pawn not found yet"); return end
+    if state.speedEnabled then Player.ApplySpeed(pawn, true, state.speedMultiplier) end
+    Player.SetMovementValue(pawn, "JumpZVelocity", state.jumpMultiplier * 420.0)
+    Player.SetMovementValue(pawn, "GravityScale", state.gravityMultiplier)
+    Player.SetMovementValue(pawn, "AirControl", state.airControl)
 end
 
 ModMenu.Init({
-    title = "PoppyCheats", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.2", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
-    tabs = { "Player", "World", "Enemies", "Info" },
+    tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
 })
 
-ModMenu.Register({
-    id = "Player", title = "Player", tab = "Player",
-    items = {
-        { type = "checkbox", id = "god", label = "God Mode", default = false,
-          onChange = function(on) setFeature("godMode", on, function(v) Player.ApplyGodMode(getPawn(), v) end) end },
-        { type = "checkbox", id = "noclip", label = "Fly / No Clip", default = false,
-          onChange = function(on) setFeature("noClip", on, function(v) Player.ApplyNoClip(getPawn(), v) end) end },
-        { type = "checkbox", id = "speed", label = "Super Speed (x3)", default = false,
-          onChange = function(on) setFeature("speed", on, function(v) Player.ApplySpeed(getPawn(), v, 3.0) end) end },
-        { type = "button", id = "savePosition", label = "Save Position",
-          onClick = function()
-              local pawn = getPawn()
-              if not pawn then log("Player pawn not found") return end
-              local ok, location = pcall(function() return pawn:K2_GetActorLocation() end)
-              if ok and location then
-                  state.savedLocation = { X = location.X, Y = location.Y, Z = location.Z }
-                  log(string.format("Position saved: %.1f, %.1f, %.1f", location.X, location.Y, location.Z))
-              else log("Could not read player position") end
-          end },
-        { type = "button", id = "teleportBack", label = "Teleport to Saved Position",
-          onClick = function()
-              local pawn = getPawn()
-              if not pawn or not state.savedLocation then log("No saved position") return end
-              local ok, result = pcall(function() return pawn:K2_SetActorLocation(state.savedLocation, false, {}, true) end)
-              log(ok and "Teleport requested" or ("Teleport failed: " .. tostring(result)))
-          end },
-    },
-})
+ModMenu.Register({ id = "Player", title = "Player", tab = "Player", items = {
+    { type = "checkbox", id = "god", label = "God Mode", default = false,
+      onChange = function(on) setToggle("godMode", on, function(v) return Player.ApplyGodMode(getPawn(), v) end) end },
+    { type = "button", id = "applyGod", label = "Reapply God Mode",
+      onClick = function() safeApply("God Mode", function() return Player.ApplyGodMode(getPawn(), state.godMode) end) end },
+    { type = "separator" },
+    { type = "label", label = "Player reference follows the currently possessed pawn." },
+    { type = "button", id = "refreshPawn", label = "Refresh Player Reference",
+      onClick = function() local pawn = getPawn(); if pawn then Player.SetCurrentPawn(pawn); log("Player reference refreshed") else log("Player pawn not found") end end },
+} })
 
-ModMenu.Register({
-    id = "World", title = "World", tab = "World",
-    items = {
-        { type = "label", label = "World controls are kept separate from player controls." },
-        { type = "label", label = "Time scale and gravity need game-specific validation before changing physics." },
-    },
-})
+ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items = {
+    { type = "checkbox", id = "noclip", label = "Fly / No Clip", default = false,
+      onChange = function(on) setToggle("noClip", on, function(v) return Player.ApplyNoClip(getPawn(), v) end) end },
+    { type = "checkbox", id = "speedToggle", label = "Enable Custom Speed", default = false,
+      onChange = function(on) state.speedEnabled = on == true; safeApply("Speed", function() return Player.ApplySpeed(getPawn(), state.speedEnabled, state.speedMultiplier) end) end },
+    { type = "number", id = "speedMultiplier", label = "Speed multiplier", default = 3.0, min = 0.5, max = 10.0,
+      onChange = function(v) state.speedMultiplier = v; if state.speedEnabled then safeApply("Speed", function() return Player.ApplySpeed(getPawn(), true, v) end) end end },
+    { type = "separator" },
+    { type = "number", id = "jumpMultiplier", label = "Jump height multiplier", default = 1.0, min = 0.25, max = 5.0,
+      onChange = function(v) state.jumpMultiplier = v; safeApply("Jump height", function() return Player.SetMovementValue(getPawn(), "JumpZVelocity", 420.0 * v) end) end },
+    { type = "button", id = "resetJump", label = "Reset Jump Height",
+      onClick = function() state.jumpMultiplier = 1.0; Player.ResetMovementValue(getPawn(), "JumpZVelocity"); ModMenu.Set("Movement", "jumpMultiplier", 1.0) end },
+    { type = "number", id = "gravityMultiplier", label = "Gravity scale", default = 1.0, min = 0.0, max = 3.0,
+      onChange = function(v) state.gravityMultiplier = v; safeApply("Gravity", function() return Player.SetMovementValue(getPawn(), "GravityScale", v) end) end },
+    { type = "button", id = "resetGravity", label = "Reset Gravity",
+      onClick = function() state.gravityMultiplier = 1.0; Player.ResetMovementValue(getPawn(), "GravityScale"); ModMenu.Set("Movement", "gravityMultiplier", 1.0) end },
+    { type = "number", id = "airControl", label = "Air control", default = 0.5, min = 0.0, max = 5.0,
+      onChange = function(v) state.airControl = v; safeApply("Air control", function() return Player.SetMovementValue(getPawn(), "AirControl", v) end) end },
+    { type = "button", id = "resetAir", label = "Reset Air Control",
+      onClick = function() state.airControl = 0.5; Player.ResetMovementValue(getPawn(), "AirControl"); ModMenu.Set("Movement", "airControl", 0.5) end },
+} })
 
-ModMenu.Register({
-    id = "Enemies", title = "Enemies", tab = "Enemies",
-    items = {
-        { type = "checkbox", id = "noMonsters", label = "Pacify Huggy Wuggy", default = false,
-          onChange = function(on) setFeature("noMonsters", on, function(v) Enemies.SetPacified(v) end) end },
-        { type = "button", id = "scan", label = "Scan Enemy Actors", onClick = function() Enemies.Scan() end },
-    },
-})
+ModMenu.Register({ id = "Camera", title = "Camera", tab = "Camera", items = {
+    { type = "number", id = "fov", label = "Field of View", default = 90.0, min = 50.0, max = 130.0,
+      onChange = function(v) state.fov = v; safeApply("FOV", function() return Player.SetFOV(getController(), v) end) end },
+    { type = "button", id = "resetFov", label = "Reset FOV",
+      onClick = function() state.fov = 90.0; Player.SetFOV(getController(), 90.0); ModMenu.Set("Camera", "fov", 90.0) end },
+} })
 
-ModMenu.Register({
-    id = "Info", title = "PoppyCheats 0.1.1", tab = "Info",
-    items = {
-        { type = "label", label = "F4 — open / close menu" },
-        { type = "label", label = "God Mode blocks standard Unreal damage events." },
-        { type = "label", label = "Scripted death sequences may bypass damage hooks." },
-        { type = "label", label = "No Clip and enemy pacification may affect scripted puzzles." },
-        { type = "label", label = "Offline / single-player use only." },
-    },
-})
+ModMenu.Register({ id = "Teleport", title = "Teleport", tab = "Teleport", items = {
+    { type = "button", id = "savePosition", label = "Save Current Position",
+      onClick = function()
+          state.savedLocation = Player.GetPosition(getPawn())
+          if state.savedLocation then
+              state.teleportX, state.teleportY, state.teleportZ = state.savedLocation.X, state.savedLocation.Y, state.savedLocation.Z
+              ModMenu.Set("Teleport", "x", state.teleportX); ModMenu.Set("Teleport", "y", state.teleportY); ModMenu.Set("Teleport", "z", state.teleportZ)
+              log(string.format("Saved position: %.1f / %.1f / %.1f", state.teleportX, state.teleportY, state.teleportZ))
+          else log("Could not read position") end
+      end },
+    { type = "number", id = "x", label = "X coordinate", default = 0.0, min = -1000000, max = 1000000, onChange = function(v) state.teleportX = v end },
+    { type = "number", id = "y", label = "Y coordinate", default = 0.0, min = -1000000, max = 1000000, onChange = function(v) state.teleportY = v end },
+    { type = "number", id = "z", label = "Z coordinate", default = 0.0, min = -1000000, max = 1000000, onChange = function(v) state.teleportZ = v end },
+    { type = "button", id = "teleportCoords", label = "Teleport to Coordinates", variant = "primary",
+      onClick = function() safeApply("Coordinate teleport", function() return Player.Teleport(getPawn(), state.teleportX, state.teleportY, state.teleportZ) end) end },
+    { type = "button", id = "teleportSaved", label = "Return to Saved Position",
+      onClick = function() if not state.savedLocation then log("No saved position"); return end; safeApply("Saved teleport", function() return Player.Teleport(getPawn(), state.savedLocation.X, state.savedLocation.Y, state.savedLocation.Z) end) end },
+    { type = "label", label = "Coordinates use Unreal units. Avoid teleporting into solid geometry." },
+} })
+
+ModMenu.Register({ id = "Enemies", title = "Enemies", tab = "Enemies", items = {
+    { type = "checkbox", id = "pacify", label = "Pacify Huggy Wuggy", default = false,
+      onChange = function(on) setToggle("noMonsters", on, function(v) Enemies.SetPacified(v) end) end },
+    { type = "button", id = "scanEnemies", label = "Scan Enemy Actors", onClick = function() Enemies.Scan() end },
+    { type = "label", label = "Detection is currently limited to Huggy/Wuggy names to avoid disabling puzzle helpers." },
+    { type = "label", label = "Pacification disables actor collision; scripted chase logic may still run." },
+} })
+
+ModMenu.Register({ id = "GrabPack", title = "GrabPack", tab = "GrabPack", items = {
+    { type = "label", label = "Ability controls require confirmed Chapter 1 GrabPack classes and state fields." },
+    { type = "button", id = "scanGrabPack", label = "Scan GrabPack Objects",
+      onClick = function()
+          local matches = 0
+          local ok, actors = pcall(function() return FindAllOf("Actor") end)
+          if not ok or not actors then log("Actor scan unavailable"); return end
+          for _, actor in pairs(actors) do
+              if actor and actor:IsValid() then
+                  local nameOk, name = pcall(function() return actor:GetFullName() end)
+                  if nameOk and name and (string.find(name, "GrabPack", 1, true) or string.find(name, "Hand", 1, true)) then matches = matches + 1; log("GrabPack candidate: " .. name) end
+              end
+          end
+          log("GrabPack scan complete. Candidates: " .. tostring(matches))
+      end },
+    { type = "label", label = "Read-only scan; does not alter puzzle state." },
+} })
+
+ModMenu.Register({ id = "World", title = "World", tab = "World", items = {
+    { type = "label", label = "World controls will be added after mapping the game's actor and puzzle classes." },
+    { type = "button", id = "worldScan", label = "Count World Actors",
+      onClick = function()
+          local ok, actors = pcall(function() return FindAllOf("Actor") end)
+          if not ok or not actors then log("World scan unavailable"); return end
+          local count = 0
+          for _, actor in pairs(actors) do if actor and actor:IsValid() then count = count + 1 end end
+          log("World actor count: " .. tostring(count))
+      end },
+} })
+
+ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items = {
+    { type = "label", label = "Menu toggle: F4 | Theme: Dark" },
+    { type = "label", label = "Settings are session-only in this development build." },
+    { type = "button", id = "resetMovement", label = "Reset Movement Modifiers",
+      onClick = function()
+          state.speedEnabled = false; state.speedMultiplier = 3.0; state.jumpMultiplier = 1.0
+          state.gravityMultiplier = 1.0; state.airControl = 0.5
+          Player.ApplySpeed(getPawn(), false, 3.0)
+          Player.ResetMovementValue(getPawn(), "JumpZVelocity")
+          Player.ResetMovementValue(getPawn(), "GravityScale")
+          Player.ResetMovementValue(getPawn(), "AirControl")
+          ModMenu.Set("Movement", "speedToggle", false); ModMenu.Set("Movement", "speedMultiplier", 3.0)
+          ModMenu.Set("Movement", "jumpMultiplier", 1.0); ModMenu.Set("Movement", "gravityMultiplier", 1.0)
+          ModMenu.Set("Movement", "airControl", 0.5)
+          log("Movement modifiers reset")
+      end },
+} })
+
+ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.2", tab = "Info", items = {
+    { type = "label", label = "F4 — open / close menu" },
+    { type = "label", label = "Runtime: UE4SS + ModMenu shared framework" },
+    { type = "label", label = "God Mode blocks standard Unreal damage; scripted kills may bypass it." },
+    { type = "label", label = "No Clip can bypass puzzle triggers; disable it before scripted sequences." },
+    { type = "label", label = "Offline single-player use only. Runtime behavior remains untested." },
+} })
 
 RegisterHook("/Script/Engine.PlayerController:ClientRestart", function(Context, NewPawn)
     local pawn = NewPawn and NewPawn.get and NewPawn:get() or getPawn()
-    if pawn and pawn:IsValid() then Player.SetCurrentPawn(pawn); applyPlayerFeatures() end
+    if pawn and pawn:IsValid() then
+        Player.SetCurrentPawn(pawn)
+        if state.godMode then Player.ApplyGodMode(pawn, true) end
+        if state.noClip then Player.ApplyNoClip(pawn, true) end
+        if state.speedEnabled then Player.ApplySpeed(pawn, true, state.speedMultiplier) end
+        if state.jumpMultiplier ~= 1.0 then Player.SetMovementValue(pawn, "JumpZVelocity", 420.0 * state.jumpMultiplier) end
+        if state.gravityMultiplier ~= 1.0 then Player.SetMovementValue(pawn, "GravityScale", state.gravityMultiplier) end
+        if state.airControl ~= 0.5 then Player.SetMovementValue(pawn, "AirControl", state.airControl) end
+    end
 end)
-
 RegisterHook("/Script/Engine.Controller:Possess", function(Context, NewPawn)
     local pawn = NewPawn and NewPawn.get and NewPawn:get() or nil
-    if pawn and pawn:IsValid() then Player.SetCurrentPawn(pawn); applyPlayerFeatures() end
+    if pawn and pawn:IsValid() then Player.SetCurrentPawn(pawn) end
 end)
 
 Player.InstallDamageHooks()
