@@ -2,7 +2,7 @@
 
 In-game single-player mod for **Poppy Playtime Chapter 1 (Steam)**.
 
-## Version 0.1.2
+## Version 0.1.3
 
 PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod scripts provide game-specific features. The F4 panel uses the separate ModMenu shared framework.
 
@@ -24,6 +24,10 @@ PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod
 ### Camera
 - Field of View: adjustable from 50 to 130 degrees, with a reset to 90.
 
+### Visuals
+- Hide / show the player pawn.
+- Disable / restore player collision independently of movement mode.
+
 ### Teleport
 - Save current position.
 - Edit X / Y / Z coordinates.
@@ -37,8 +41,13 @@ PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod
 ### GrabPack
 - Read-only actor-name scan for GrabPack / Hand candidates. No ability unlock is claimed until the actual Chapter 1 implementation is identified.
 
-### World
-- Read-only world actor count diagnostic. Global time scale, checkpoint manipulation and puzzle bypass are not enabled until target-specific classes and state variables are confirmed.
+### World and tools
+- Read-only world actor count diagnostic.
+- Short and long forward teleport using the pawn's forward vector.
+- Search actor names for Huggy/Wuggy, puzzle/door, and GrabPack/hand candidates.
+- Inspect the player pawn's name, location, rotation, collision, damage flag and movement component.
+- Count common runtime object classes.
+- Global time scale, checkpoint manipulation and puzzle bypass are not enabled until target-specific classes and state variables are confirmed.
 
 ### Settings / Info
 - Reset movement modifiers.
@@ -83,7 +92,11 @@ PoppyCheatsBootstrap is a diagnostic native DLL experiment only. It is not the g
 - [x] Coordinate teleport and saved position
 - [x] Huggy/Wuggy collision pacification
 - [x] GrabPack/world read-only diagnostics
+- [x] Player visibility and independent collision controls
+- [x] Forward teleport utilities
+- [x] Actor search, pawn inspection and runtime object counters
 - [ ] Verify menu input and panel rendering in Chapter 1
+- [ ] Verify player visibility and collision restoration
 - [ ] Verify player movement and camera property compatibility
 - [ ] Confirm real enemy class names and refine detection
 - [ ] Map GrabPack abilities and puzzle state variables
