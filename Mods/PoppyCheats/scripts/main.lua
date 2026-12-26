@@ -30,8 +30,8 @@ end
 local function safeApply(name, callback)
     local ok, result = pcall(callback)
     if not ok then log(name .. " failed: " .. tostring(result)); return false end
-    if result == false then log(name .. " unavailable on current player") end
-    return result ~= false
+    if result ~= true then log(name .. " failed: operation did not confirm success"); return false end
+    return true
 end
 local function setToggle(key, value, callback, sectionId, itemId)
     local previous = state[key]
@@ -51,7 +51,7 @@ local function refreshMovement()
 end
 
 ModMenu.Init({
-    title = "PoppyCheats 0.1.16", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.17", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
     tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Expansions", "Diagnostics", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
@@ -75,17 +75,36 @@ ModMenu.Register({ id = "Player", title = "Player", tab = "Player", items = {
 ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items = {
     { type = "checkbox", id = "noclip", label = "Fly / No Clip", default = false,
       onChange = function(on)
-          if on and state.playerCollisionDisabled then
+          local hadCollisionOverride = state.playerCollisionDisabled
+          if on and hadCollisionOverride then
               if not safeApply("Restore collision before No Clip", function() return Extras.SetPlayerCollision(getPawn(), true) end) then
                   ModMenu.Set("Movement", "noclip", false)
                   return
               end
               state.playerCollisionDisabled = false
-              ModMenu.Set("Visuals", "playerCollision", false)
           end
-          setToggle("noClip", on, function(v) return Player.ApplyNoClip(getPawn(), v) end, "Movement", "noclip")
-          if not on and state.playerCollisionDisabled then
-              safeApply("Reapply player collision override", function() return Extras.SetPlayerCollision(getPawn(), false) end)
+          local applied = safeApply("No Clip", function() return Player.ApplyNoClip(getPawn(), on == true) end)
+          if applied then
+              state.noClip = on == true
+              if on and hadCollisionOverride then ModMenu.Set("Visuals", "playerCollision", false) end
+              if not on and hadCollisionOverride then
+                  if safeApply("Reapply player collision override", function() return Extras.SetPlayerCollision(getPawn(), false) end) then
+                      state.playerCollisionDisabled = true
+                      ModMenu.Set("Visuals", "playerCollision", true)
+                  else
+                      state.playerCollisionDisabled = false
+                      ModMenu.Set("Visuals", "playerCollision", false)
+                  end
+              end
+          else
+              state.noClip = not (on == true)
+              if on and hadCollisionOverride then
+                  if safeApply("Rollback collision override", function() return Extras.SetPlayerCollision(getPawn(), false) end) then
+                      state.playerCollisionDisabled = true
+                      ModMenu.Set("Visuals", "playerCollision", true)
+                  end
+              end
+              ModMenu.Set("Movement", "noclip", state.noClip)
           end
       end },
     { type = "checkbox", id = "speedToggle", label = "Enable Custom Speed", default = false,
@@ -282,7 +301,11 @@ ModMenu.Register({ id = "Visuals", title = "Visuals", tab = "Visuals", items = {
           end
       end },
     { type = "number", id = "playerScale", label = "Player scale", default = 1.0, min = 0.25, max = 3.0,
-      onChange = function(v) state.playerScale = v; safeApply("Player scale", function() return Extras.SetPlayerScale(getPawn(), v) end) end },
+      onChange = function(v)
+          local previous = state.playerScale
+          if safeApply("Player scale", function() return Extras.SetPlayerScale(getPawn(), v) end) then state.playerScale = v
+          else ModMenu.Set("Visuals", "playerScale", previous) end
+      end },
     { type = "button", id = "resetPlayerScale", label = "Reset Player Scale",
       onClick = function()
           if safeApply("Player scale reset", function() return Extras.ResetPlayerScale(getPawn()) end) then
@@ -291,11 +314,10 @@ ModMenu.Register({ id = "Visuals", title = "Visuals", tab = "Visuals", items = {
       end },
     { type = "button", id = "restorePlayerVisuals", label = "Restore Player Visibility and Collision",
       onClick = function()
-        safeApply("Restore visibility", function() return Extras.SetPlayerHidden(getPawn(), false) end)
-        safeApply("Restore collision", function() return Extras.SetPlayerCollision(getPawn(), true) end)
-        state.playerCollisionDisabled = false
-        state.playerHidden = false
-        ModMenu.Set("Visuals", "hidePlayer", false); ModMenu.Set("Visuals", "playerCollision", false)
+        local visibilityOk = safeApply("Restore visibility", function() return Extras.SetPlayerHidden(getPawn(), false) end)
+        local collisionOk = safeApply("Restore collision", function() return Extras.SetPlayerCollision(getPawn(), true) end)
+        if visibilityOk then state.playerHidden = false; ModMenu.Set("Visuals", "hidePlayer", false) end
+        if collisionOk then state.playerCollisionDisabled = false; ModMenu.Set("Visuals", "playerCollision", false) end
       end },
     { type = "label", label = "Visibility changes affect the player pawn only. Restore both toggles before cutscenes." },
 } })
@@ -357,7 +379,7 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
       end },
 } })
 
-ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.16", tab = "Info", items = {
+ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.17", tab = "Info", items = {
     { type = "label", label = "F4 — open / close menu" },
     { type = "label", label = "Runtime: UE4SS + ModMenu shared framework" },
     { type = "label", label = "God Mode blocks standard Unreal damage; scripted kills may bypass it." },
