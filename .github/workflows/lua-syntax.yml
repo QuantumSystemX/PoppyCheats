@@ -23,3 +23,13 @@ jobs:
             echo "Checking $file"
             luac5.4 -p "$file"
           done
+
+  build-bootstrap:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure x64 build
+        run: cmake -S . -B build -A x64
+      - name: Build diagnostic bootstrap
+        run: cmake --build build --config Release
