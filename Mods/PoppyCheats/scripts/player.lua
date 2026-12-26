@@ -1,6 +1,7 @@
 local M = {}
 local currentPawn = nil
 local originals = {}
+local godModeEnabled = false
 
 local function valid(obj) return obj ~= nil and obj.IsValid and obj:IsValid() end
 local function keyFor(pawn)
@@ -25,7 +26,22 @@ function M.GetCurrentPawn() if valid(currentPawn) then return currentPawn end re
 function M.ApplyGodMode(pawn, enabled)
     if not valid(pawn) then pawn = currentPawn end
     if not valid(pawn) then return false end
-    local ok, err = pcall(function() pawn:SetCanBeDamaged(not enabled) end)
+    enabled = enabled == true
+    local saved = savedFor(pawn)
+    local ok, err = pcall(function()
+        if enabled then
+            if saved.canBeDamaged == nil then
+                local readOk, original = pcall(function() return pawn:GetCanBeDamaged() end)
+                if not readOk then error("cannot read original damage state: " .. tostring(original)) end
+                saved.canBeDamaged = original == true
+            end
+            pawn:SetCanBeDamaged(false)
+        elseif saved.canBeDamaged ~= nil then
+            pawn:SetCanBeDamaged(saved.canBeDamaged)
+            saved.canBeDamaged = nil
+        end
+    end)
+    if ok then godModeEnabled = enabled end
     if not ok then print("[PoppyCheats] God Mode error: " .. tostring(err) .. "\n") end
     return ok
 end
@@ -151,7 +167,7 @@ function M.InstallDamageHooks()
     if damageHooksInstalled then return end
     damageHooksInstalled = true
     local function zeroDamage(self, damageParam)
-        if not valid(self) or not valid(currentPawn) or self ~= currentPawn then return end
+        if not godModeEnabled or not valid(self) or not valid(currentPawn) or self ~= currentPawn then return end
         if damageParam and damageParam.set then pcall(function() damageParam:set(0.0) end) end
     end
     pcall(function() RegisterHook("/Script/Engine.Actor:ReceiveAnyDamage", function(self, Damage) zeroDamage(self, Damage) end) end)
