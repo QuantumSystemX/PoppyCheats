@@ -2,10 +2,16 @@ local M = {}
 local currentPawn = nil
 local originals = {}
 
-local function valid(obj)
-    return obj ~= nil and obj.IsValid and obj:IsValid()
+local function valid(obj) return obj ~= nil and obj.IsValid and obj:IsValid() end
+local function keyFor(pawn)
+    local ok, address = pcall(function() return pawn:GetAddress() end)
+    return ok and tostring(address) or tostring(pawn)
 end
-
+local function savedFor(pawn)
+    local key = keyFor(pawn)
+    originals[key] = originals[key] or {}
+    return originals[key]
+end
 local function movementOf(pawn)
     if not valid(pawn) then return nil end
     local ok, movement = pcall(function() return pawn:GetCharacterMovement() end)
@@ -13,9 +19,8 @@ local function movementOf(pawn)
     return nil
 end
 
-function M.SetCurrentPawn(pawn)
-    if valid(pawn) then currentPawn = pawn end
-end
+function M.SetCurrentPawn(pawn) if valid(pawn) then currentPawn = pawn end end
+function M.GetCurrentPawn() if valid(currentPawn) then return currentPawn end return nil end
 
 function M.ApplyGodMode(pawn, enabled)
     if not valid(pawn) then pawn = currentPawn end
@@ -28,16 +33,12 @@ end
 function M.ApplyNoClip(pawn, enabled)
     if not valid(pawn) then pawn = currentPawn end
     if not valid(pawn) then return false end
-    local key = tostring(pawn:GetAddress())
-    originals[key] = originals[key] or {}
-    local saved = originals[key]
-
+    local saved, movement = savedFor(pawn), movementOf(pawn)
     local ok, err = pcall(function()
-        local movement = movementOf(pawn)
         if enabled then
             if saved.collision == nil then
                 local collisionOk, collision = pcall(function() return pawn:GetActorEnableCollision() end)
-                if collisionOk then saved.collision = collision else saved.collision = true end
+                saved.collision = collisionOk and collision or true
             end
             if movement and saved.mode == nil then
                 local modeOk, mode = pcall(function() return movement.MovementMode end)
@@ -46,10 +47,9 @@ function M.ApplyNoClip(pawn, enabled)
             pawn:SetActorEnableCollision(false)
             if movement then movement:SetMovementMode(5) end
         else
-            pawn:SetActorEnableCollision(saved.collision ~= false)
-            if movement then movement:SetMovementMode(saved.mode or 1) end
-            saved.collision = nil
-            saved.mode = nil
+            if saved.collision ~= nil then pawn:SetActorEnableCollision(saved.collision) end
+            if movement and saved.mode ~= nil then movement:SetMovementMode(saved.mode) end
+            saved.collision, saved.mode = nil, nil
         end
     end)
     if not ok then print("[PoppyCheats] No Clip error: " .. tostring(err) .. "\n") end
@@ -58,26 +58,77 @@ end
 
 function M.ApplySpeed(pawn, enabled, multiplier)
     if not valid(pawn) then pawn = currentPawn end
-    if not valid(pawn) then return false end
     local movement = movementOf(pawn)
     if not movement then return false end
-    local key = tostring(pawn:GetAddress())
-    originals[key] = originals[key] or {}
-    local saved = originals[key]
-
+    local saved = savedFor(pawn)
     local ok, err = pcall(function()
         if enabled then
             if saved.walkSpeed == nil then saved.walkSpeed = movement.MaxWalkSpeed end
             if saved.flySpeed == nil then saved.flySpeed = movement.MaxFlySpeed end
-            if saved.walkSpeed then movement.MaxWalkSpeed = saved.walkSpeed * multiplier end
-            if saved.flySpeed then movement.MaxFlySpeed = saved.flySpeed * multiplier end
+            movement.MaxWalkSpeed = saved.walkSpeed * multiplier
+            movement.MaxFlySpeed = saved.flySpeed * multiplier
         else
-            if saved.walkSpeed then movement.MaxWalkSpeed = saved.walkSpeed end
-            if saved.flySpeed then movement.MaxFlySpeed = saved.flySpeed end
+            if saved.walkSpeed ~= nil then movement.MaxWalkSpeed = saved.walkSpeed end
+            if saved.flySpeed ~= nil then movement.MaxFlySpeed = saved.flySpeed end
             saved.walkSpeed, saved.flySpeed = nil, nil
         end
     end)
     if not ok then print("[PoppyCheats] Speed error: " .. tostring(err) .. "\n") end
+    return ok
+end
+
+function M.SetMovementValue(pawn, property, value)
+    if not valid(pawn) then pawn = currentPawn end
+    local movement = movementOf(pawn)
+    if not movement then return false end
+    local saved = savedFor(pawn)
+    local ok, err = pcall(function()
+        local key = "base_" .. property
+        if saved[key] == nil then saved[key] = movement[property] end
+        movement[property] = value
+    end)
+    if not ok then print("[PoppyCheats] " .. property .. " error: " .. tostring(err) .. "\n") end
+    return ok
+end
+
+function M.ResetMovementValue(pawn, property)
+    if not valid(pawn) then pawn = currentPawn end
+    local movement = movementOf(pawn)
+    if not movement then return false end
+    local saved = savedFor(pawn)
+    local key = "base_" .. property
+    if saved[key] == nil then return true end
+    local ok = pcall(function() movement[property] = saved[key] end)
+    if ok then saved[key] = nil end
+    return ok
+end
+
+function M.Teleport(pawn, x, y, z)
+    if not valid(pawn) then pawn = currentPawn end
+    if not valid(pawn) then return false end
+    local ok, result = pcall(function()
+        return pawn:K2_SetActorLocation({ X = x, Y = y, Z = z }, false, {}, true)
+    end)
+    if not ok then print("[PoppyCheats] Teleport error: " .. tostring(result) .. "\n") end
+    return ok and result ~= false
+end
+
+function M.GetPosition(pawn)
+    if not valid(pawn) then pawn = currentPawn end
+    if not valid(pawn) then return nil end
+    local ok, location = pcall(function() return pawn:K2_GetActorLocation() end)
+    if not ok or not location then return nil end
+    return { X = location.X, Y = location.Y, Z = location.Z }
+end
+
+function M.SetFOV(controller, value)
+    if not valid(controller) then return false end
+    local ok, err = pcall(function()
+        local camera = controller.PlayerCameraManager
+        if not valid(camera) then error("PlayerCameraManager unavailable") end
+        camera:SetFOV(value)
+    end)
+    if not ok then print("[PoppyCheats] FOV error: " .. tostring(err) .. "\n") end
     return ok
 end
 
@@ -93,5 +144,4 @@ function M.InstallDamageHooks()
     pcall(function() RegisterHook("/Script/Engine.Actor:ReceivePointDamage", function(self, Damage) zeroDamage(self, Damage) end) end)
     pcall(function() RegisterHook("/Script/Engine.Actor:ReceiveRadialDamage", function(self, DamageReceived) zeroDamage(self, DamageReceived) end) end)
 end
-
 return M
