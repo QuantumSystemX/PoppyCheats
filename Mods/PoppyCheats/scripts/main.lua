@@ -55,7 +55,7 @@ local function setToggle(key, value, callback, sectionId, itemId)
     end
 end
 ModMenu.Init({
-    title = "PoppyCheats 0.1.21", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.22", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
     tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Expansions", "Diagnostics", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
@@ -229,13 +229,20 @@ ModMenu.Register({ id = "Teleport", title = "Teleport", tab = "Teleport", items 
 ModMenu.Register({ id = "Enemies", title = "Enemies", tab = "Enemies", items = {
     { type = "checkbox", id = "pacify", label = "Pacify Huggy Wuggy", default = false,
       onChange = function(on) setToggle("noMonsters", on, function(v) return Enemies.SetPacified(v) end, "Enemies", "pacify") end },
-    { type = "button", id = "scanEnemies", label = "Scan Enemy Actors", onClick = function() Enemies.Scan() end },
+    { type = "button", id = "scanEnemies", label = "Scan Enemy Actors",
+      onClick = function()
+          local count, success = Enemies.Scan()
+          log("Enemy scan: " .. tostring(count) .. " matches; " .. (success and "complete" or "partial / failed"))
+      end },
     { type = "checkbox", id = "hideEnemies", label = "Hide Huggy / Wuggy", default = false,
       onChange = function(on) setToggle("enemiesHidden", on, function(v) return Enemies.SetAllHidden(v) end, "Enemies", "hideEnemies") end },
     { type = "checkbox", id = "freezeEnemies", label = "Freeze Huggy / Wuggy AI Actors", default = false,
       onChange = function(on) setToggle("enemiesFrozen", on, function(v) return Enemies.SetAllFrozen(v) end, "Enemies", "freezeEnemies") end },
     { type = "button", id = "bringEnemies", label = "Move Enemies Near Player",
-      onClick = function() Enemies.TeleportEnemiesToPlayer(getPawn()) end },
+      onClick = function()
+          local moved, success = Enemies.TeleportEnemiesToPlayer(getPawn())
+          log("Enemy reposition: " .. tostring(moved) .. " moved; " .. (success and "complete" or "partial / failed"))
+      end },
     { type = "button", id = "disableHuggy", label = "Disable Huggy Completely", variant = "primary",
       onClick = function()
           local pacifyOk = safeApply("Pacify Huggy", function() return Enemies.SetPacified(true) end)
@@ -393,6 +400,12 @@ ModMenu.Register({ id = "Expansions", title = "Expansions", tab = "Expansions", 
 } })
 
 ModMenu.Register({ id = "Diagnostics", title = "Diagnostics", tab = "Diagnostics", items = {
+    { type = "button", id = "refreshActorRegistry", label = "Refresh Actor Registry",
+      onClick = function()
+          local ok, result = pcall(function() return Registry.Refresh() end)
+          if ok and result == true then log("Actor registry refreshed.")
+          else log("Actor registry refresh failed: " .. tostring(result)) end
+      end },
     { type = "button", id = "countObjects", label = "Count Runtime Objects",
       onClick = function() Extras.CountActors() end },
     { type = "button", id = "inspectPlayer", label = "Print Player State",
@@ -431,13 +444,13 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
       end },
 } })
 
-ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.21", tab = "Info", items = {
+ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.22", tab = "Info", items = {
     { type = "label", label = "F4 — open / close menu" },
     { type = "label", label = "Runtime: UE4SS + ModMenu shared framework" },
     { type = "label", label = "God Mode blocks standard Unreal damage; scripted kills may bypass it." },
     { type = "label", label = "No Clip can bypass puzzle triggers; disable it before scripted sequences." },
     { type = "label", label = "Offline single-player use only. Runtime behavior remains untested." },
-    { type = "label", label = "Build: 0.1.21 | Pawn state reapplication is hook-dependent." },
+    { type = "label", label = "Build: 0.1.22 | Pawn state reapplication is hook-dependent." },
 } })
 
 local function applyPlayerState(pawn)
@@ -469,26 +482,48 @@ local function applyPlayerState(pawn)
     if not ok then log("Pawn state reapply failed: " .. tostring(err)) end
 end
 
-local hookOk, hookErr = pcall(function()
-    local preId, postId = RegisterHook("/Script/Engine.PlayerController:ClientRestart", function(Context, NewPawn)
-        local paramOk, newPawn = pcall(function()
-            return NewPawn and NewPawn.get and NewPawn:get() or nil
-        end)
-        if not paramOk then log("ClientRestart pawn parameter read failed: " .. tostring(newPawn)) end
-        local queueOk, queueErr = pcall(function()
-            -- UE4SS hook callbacks are not guaranteed to execute on the game thread.
-            -- Queue UObject reads/writes after the possession function has completed.
-            ExecuteInGameThread(function()
-                if not paramOk or not isValid(newPawn) then newPawn = getPawn() end
-                applyPlayerState(newPawn)
+local clientRestartHooked = false
+local function registerClientRestartHook()
+    if clientRestartHooked then return true end
+    local ok, preId, postId = pcall(function()
+        -- For /Script functions, RegisterHook's third callback runs after the
+        -- original UFunction. Reapplying from the pre-hook can race possession.
+        return RegisterHook("/Script/Engine.PlayerController:ClientRestart",
+            function() end,
+            function(Context, NewPawn)
+                local paramOk, newPawn = pcall(function()
+                    return NewPawn and NewPawn.get and NewPawn:get() or nil
+                end)
+                if not paramOk then log("ClientRestart pawn parameter read failed: " .. tostring(newPawn)) end
+                local queueOk, queueErr = pcall(function()
+                    ExecuteInGameThread(function()
+                        local pawn = paramOk and isValid(newPawn) and newPawn or getPawn()
+                        applyPlayerState(pawn)
+                    end)
+                end)
+                if not queueOk then log("Could not queue respawn state reapply: " .. tostring(queueErr)) end
             end)
-        end)
-        if not queueOk then log("Could not queue respawn state reapply: " .. tostring(queueErr)) end
     end)
-    if preId == nil and postId == nil then log("ClientRestart hook did not return hook IDs") end
-end)
-if not hookOk then log("ClientRestart hook registration failed: " .. tostring(hookErr)) end
+    if ok and preId ~= nil and postId ~= nil then
+        clientRestartHooked = true
+        log("ClientRestart post-hook registered.")
+        return true
+    end
+    if not ok then log("ClientRestart hook registration failed: " .. tostring(preId))
+    else log("ClientRestart hook did not return both hook IDs") end
+    return false
+end
+
+registerClientRestartHook()
+if not clientRestartHooked and type(NotifyOnNewObject) == "function" then
+    local notifyOk, notifyErr = pcall(function()
+        NotifyOnNewObject("/Script/Engine.PlayerController", function()
+            if registerClientRestartHook() then return true end
+        end)
+    end)
+    if not notifyOk then log("ClientRestart hook retry notification failed: " .. tostring(notifyErr)) end
+end
 
 -- Do not hook Controller:Possess globally: that also fires for AI controllers.
 
-log("Loaded PoppyCheats 0.1.21. Press F4 to open the menu.")
+log("Loaded PoppyCheats 0.1.22. Press F4 to open the menu.")
