@@ -2,7 +2,18 @@
 
 In-game single-player mod for **Poppy Playtime Chapter 1 (Steam)**.
 
-## Version 0.1.20
+## Version 0.1.21
+
+### 0.1.21 audit fixes
+- Hardened finite-number validation for movement, teleport, FOV and scale inputs.
+- Restricted movement-property writes to the properties actually supported by the UI.
+- Made No Clip restoration retain original movement data when a restore step cannot complete.
+- Made player respawn reapplication report individual failures instead of silently ignoring them.
+- Added safe UObject validity checks to menu diagnostics and player lookup.
+- Deduplicated actor scans, bounded diagnostic output, and validated scan radii / result limits.
+- Made enemy matching case-insensitive, removed duplicate Pawn/Character enumeration, and improved restore tracking.
+- Added rollback when switching from No Clip to the independent collision toggle fails.
+
 
 PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod scripts provide game-specific features. The F4 panel uses the separate ModMenu shared framework.
 
@@ -82,7 +93,7 @@ Copy this repository's Mods\PoppyCheats folder into Binaries\Win64\Mods\PoppyChe
 
 - The combined enemy-disable preset can interrupt scripted chase/cutscene logic. Restore enemies before progressing; restoration is best-effort and cannot undo game logic that has already advanced.
 
-- Runtime behavior has not yet been tested against the installed Chapter 1 build. Static review fixes in 0.1.20 do not substitute for an in-game test.
+- Runtime behavior has not yet been tested against the installed Chapter 1 build. Static review fixes in 0.1.21 do not substitute for an in-game test.
 - The ModMenu framework and UE4SS versions must be mutually compatible.
 - God Mode may not stop scripted death sequences or direct fail-state triggers.
 - No Clip can bypass puzzle triggers and may strand the player; turn it off before scripted sequences.
@@ -129,7 +140,7 @@ PoppyCheatsBootstrap is a diagnostic native DLL experiment only. It is not the g
 All game-side behavior remains unverified until run in the target game.
 
 
-## Cross-chapter expansion catalog (0.1.20)
+## Cross-chapter expansion catalog (0.1.21)
 
 The new **Expansions** tab catalogs planned hands from Chapters 2–5 and locations from Chapters 2–5. It is intentionally metadata-only at this stage: it does not claim that those hands, assets or maps are playable in Chapter 1.
 
