@@ -51,7 +51,12 @@ local function safeApply(name, callback)
 end
 local function setToggle(key, value, callback, sectionId, itemId)
     local previous = state[key]
-    state[key] = value == true
+    if type(value) ~= "boolean" then
+        if sectionId and itemId then ModMenu.Set(sectionId, itemId, previous == true) end
+        log(key .. " rejected a non-boolean toggle value")
+        return
+    end
+    state[key] = value
     if not safeApply(key, function() return callback(state[key]) end) then
         state[key] = previous
         if sectionId and itemId then ModMenu.Set(sectionId, itemId, previous == true) end
@@ -82,6 +87,11 @@ ModMenu.Register({ id = "Player", title = "Player", tab = "Player", items = {
 ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items = {
     { type = "checkbox", id = "noclip", label = "Fly / No Clip", default = false,
       onChange = function(on)
+          if type(on) ~= "boolean" then
+              ModMenu.Set("Movement", "noclip", state.noClip)
+              log("No Clip rejected a non-boolean toggle value")
+              return
+          end
           local hadCollisionOverride = state.playerCollisionDisabled
           if on and hadCollisionOverride then
               if not safeApply("Restore collision before No Clip", function() return Extras.SetPlayerCollision(getPawn(), true) end) then
@@ -120,7 +130,12 @@ ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items 
     { type = "checkbox", id = "speedToggle", label = "Enable Custom Speed", default = false,
       onChange = function(on)
           local previous = state.speedEnabled
-          state.speedEnabled = on == true
+          if type(on) ~= "boolean" then
+              ModMenu.Set("Movement", "speedToggle", previous)
+              log("Speed rejected a non-boolean toggle value")
+              return
+          end
+          state.speedEnabled = on
           if not safeApply("Speed", function() return Player.ApplySpeed(getPawn(), state.speedEnabled, state.speedMultiplier) end) then
               state.speedEnabled = previous
               ModMenu.Set("Movement", "speedToggle", previous)
@@ -195,6 +210,11 @@ ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items 
       end },
     { type = "checkbox", id = "infiniteJump", label = "Infinite / Multi Jump", default = false,
       onChange = function(on)
+          if type(on) ~= "boolean" then
+              ModMenu.Set("Movement", "infiniteJump", state.infiniteJump)
+              log("Infinite Jump rejected a non-boolean toggle value")
+              return
+          end
           local success
           if on then
               success = safeApply("Infinite Jump", function() return Player.SetMovementValue(getPawn(), "JumpMaxCount", 99) end)
@@ -360,6 +380,11 @@ ModMenu.Register({ id = "Visuals", title = "Visuals", tab = "Visuals", items = {
     { type = "checkbox", id = "playerCollision", label = "Disable Player Collision", default = false,
       onChange = function(on)
           local previous = state.playerCollisionDisabled
+          if type(on) ~= "boolean" then
+              ModMenu.Set("Visuals", "playerCollision", previous)
+              log("Player Collision rejected a non-boolean toggle value")
+              return
+          end
           local wasNoClip = state.noClip
           if on and state.noClip then
               if not safeApply("Disable No Clip before collision override", function() return Player.ApplyNoClip(getPawn(), false) end) then
