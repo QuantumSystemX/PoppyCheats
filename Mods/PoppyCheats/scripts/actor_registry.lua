@@ -56,11 +56,29 @@ else
     print("[PoppyCheats] NotifyOnNewObject unavailable; use Refresh Actor Registry to update the snapshot.\n")
 end
 
-local scanOk, initialActors = pcall(function() return FindAllOf("Actor") end)
-if scanOk and type(initialActors) == "table" then
-    for _, actor in pairs(initialActors) do addActor(actor) end
-elseif not scanOk then
-    print("[PoppyCheats] Initial actor registry snapshot failed: " .. tostring(initialActors) .. "\n")
+local snapshotReady = false
+local function takeInitialSnapshot()
+    local scanOk, initialActors = pcall(function() return FindAllOf("Actor") end)
+    if scanOk and type(initialActors) == "table" then
+        for _, actor in pairs(initialActors) do addActor(actor) end
+        snapshotReady = true
+    elseif scanOk then
+        snapshotReady = true -- nil means no non-default Actor instances were found.
+    else
+        print("[PoppyCheats] Initial actor registry snapshot failed: " .. tostring(initialActors) .. "\\n")
+    end
+end
+
+-- FindAllOf scans the global UObject array and is documented as very slow.
+-- Defer the initial snapshot so requiring the mod does not block the load path.
+if type(ExecuteInGameThread) == "function" then
+    local queued, queueErr = pcall(function() ExecuteInGameThread(takeInitialSnapshot) end)
+    if not queued then
+        print("[PoppyCheats] Could not queue initial actor snapshot: " .. tostring(queueErr) .. "\\n")
+        takeInitialSnapshot()
+    end
+else
+    takeInitialSnapshot()
 end
 
 function M.GetAll()
@@ -101,11 +119,16 @@ function M.Refresh()
     if type(current) == "table" then
         for _, actor in pairs(current) do addActor(actor) end
     end
+    snapshotReady = true
     return true
 end
 
 function M.IsLiveTrackingAvailable()
     return notificationsAvailable
+end
+
+function M.IsSnapshotReady()
+    return snapshotReady
 end
 
 return M
