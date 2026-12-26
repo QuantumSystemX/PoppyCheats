@@ -41,7 +41,8 @@ function M.SetPlayerHidden(pawn, hidden)
                 if not readOk or type(value) ~= "boolean" then error("cannot read original visibility") end
                 visibilityOriginal[key] = value
             end
-            local previous = pawn.bHidden
+            local previousOk, previous = pcall(function() return pawn.bHidden end)
+            if not previousOk or type(previous) ~= "boolean" then error("cannot read current visibility for rollback") end
             pawn:SetActorHiddenInGame(true)
             if pawn.bHidden ~= true then
                 pcall(function() pawn:SetActorHiddenInGame(previous) end)
@@ -78,6 +79,7 @@ function M.SetPlayerCollision(pawn, enabled)
                 collisionOriginal[key] = value
             end
             local previous = pawn:GetActorEnableCollision()
+            if type(previous) ~= "boolean" then error("cannot read current collision for rollback") end
             pawn:SetActorEnableCollision(false)
             if pawn:GetActorEnableCollision() ~= false then
                 pcall(function() pawn:SetActorEnableCollision(previous) end)
@@ -130,6 +132,10 @@ end
 
 function M.ScanActors(keywords, classes)
     local matches, total = 0, 0
+    if keywords ~= nil and type(keywords) ~= "table" then
+        print("[PoppyCheats] Actor scan aborted: keywords must be a table or nil\\n")
+        return 0, 0, false
+    end
     local registryOk, actors = pcall(function() return Registry.GetAll() end)
     if not registryOk or type(actors) ~= "table" then
         print("[PoppyCheats] Actor scan aborted: actor registry unavailable\\n")
@@ -233,8 +239,15 @@ function M.StopPlayerVelocity(pawn)
         local movement = movementOf(pawn)
         if not valid(movement) then error("CharacterMovement component unavailable through reflection") end
         movement:StopMovementImmediately()
+        local velocity = movement.Velocity
+        if velocity ~= nil then
+            if not finite(velocity.X) or not finite(velocity.Y) or not finite(velocity.Z)
+                or math.abs(velocity.X) > 0.5 or math.abs(velocity.Y) > 0.5 or math.abs(velocity.Z) > 0.5 then
+                error("movement velocity did not settle to zero")
+            end
+        end
     end)
-    if not ok then print("[PoppyCheats] Stop velocity error: " .. tostring(err) .. "\n") end
+    if not ok then print("[PoppyCheats] Stop velocity error: " .. tostring(err) .. "\\n") end
     return ok
 end
 
@@ -300,7 +313,12 @@ function M.ResetPlayerScale(pawn)
     local key = actorKey(pawn)
     local original = scaleOriginal[key]
     if not original then return true end
+    local previous
     local ok, err = pcall(function()
+        previous = pawn:GetActorScale3D()
+        if not previous or not finite(previous.X) or not finite(previous.Y) or not finite(previous.Z) then
+            error("cannot capture current scale for reset rollback")
+        end
         pawn:SetActorScale3D({ X = original.X, Y = original.Y, Z = original.Z })
         local restored = pawn:GetActorScale3D()
         if not restored or not finite(restored.X) or not finite(restored.Y) or not finite(restored.Z)
@@ -309,8 +327,23 @@ function M.ResetPlayerScale(pawn)
             error("engine did not restore player scale")
         end
     end)
-    if ok then scaleOriginal[key] = nil
-    else print("[PoppyCheats] Scale reset error: " .. tostring(err) .. "\\n") end
+    if ok then
+        scaleOriginal[key] = nil
+    else
+        if previous and valid(pawn) then
+            local rollbackOk = pcall(function()
+                pawn:SetActorScale3D(previous)
+                local actual = pawn:GetActorScale3D()
+                if not actual or not finite(actual.X) or not finite(actual.Y) or not finite(actual.Z)
+                    or math.abs(actual.X - previous.X) > 0.001
+                    or math.abs(actual.Y - previous.Y) > 0.001 or math.abs(actual.Z - previous.Z) > 0.001 then
+                    error("scale rollback was not confirmed")
+                end
+            end)
+            if not rollbackOk then print("[PoppyCheats] Scale reset rollback failed\\n") end
+        end
+        print("[PoppyCheats] Scale reset error: " .. tostring(err) .. "\\n")
+    end
     return ok
 end
 
