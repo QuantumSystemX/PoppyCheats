@@ -144,7 +144,10 @@ function M.ApplySpeed(pawn, enabled, multiplier)
             if not finite(walk) or not finite(fly) then error("computed speed is not finite") end
             movement.MaxWalkSpeed = walk
             movement.MaxFlySpeed = fly
-            if movement.MaxWalkSpeed ~= walk or movement.MaxFlySpeed ~= fly then error("engine did not apply speed values") end
+            if not finite(movement.MaxWalkSpeed) or not finite(movement.MaxFlySpeed)
+                or math.abs(movement.MaxWalkSpeed - walk) > 0.05 or math.abs(movement.MaxFlySpeed - fly) > 0.05 then
+                error("engine did not apply speed values")
+            end
         else
             if saved.walkSpeed ~= nil then movement.MaxWalkSpeed = saved.walkSpeed end
             if saved.flySpeed ~= nil then movement.MaxFlySpeed = saved.flySpeed end
@@ -188,7 +191,8 @@ function M.SetMovementValue(pawn, property, value)
             saved[key] = original
         end
         target[property] = value
-        if target[property] ~= value then error("engine did not apply " .. property) end
+        local applied = target[property]
+        if not finite(applied) or math.abs(applied - value) > 0.001 then error("engine did not apply " .. property) end
     end)
     if not ok then print("[PoppyCheats] " .. property .. " error: " .. tostring(err) .. "\n") end
     return ok
@@ -213,7 +217,8 @@ function M.SetMovementMultiplier(pawn, property, multiplier)
         local desired = saved[key] * multiplier
         if desired ~= desired or desired == math.huge or desired == -math.huge then error("computed movement value is not finite") end
         target[property] = desired
-        if target[property] ~= desired then error("engine did not apply " .. property .. " multiplier") end
+        local applied = target[property]
+        if not finite(applied) or math.abs(applied - desired) > 0.001 then error("engine did not apply " .. property .. " multiplier") end
     end)
     if not ok then print("[PoppyCheats] " .. property .. " multiplier error: " .. tostring(err) .. "\n") end
     return ok
@@ -231,7 +236,8 @@ function M.ResetMovementValue(pawn, property)
     if saved[key] == nil then return true end
     local ok, err = pcall(function()
         target[property] = saved[key]
-        if target[property] ~= saved[key] then error("engine did not restore " .. property) end
+        local restored = target[property]
+        if not finite(restored) or math.abs(restored - saved[key]) > 0.001 then error("engine did not restore " .. property) end
     end)
     if ok then saved[key] = nil
     else print("[PoppyCheats] " .. property .. " reset error: " .. tostring(err) .. "\n") end
