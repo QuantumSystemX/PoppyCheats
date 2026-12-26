@@ -25,7 +25,8 @@ local function setActor(actor, state)
     if state then
         if not tracked[key] then
             local ok, collision = pcall(function() return actor:GetActorEnableCollision() end)
-            tracked[key] = { actor = actor, collision = ok and collision or true }
+            if ok then tracked[key] = { actor = actor, collision = collision }
+            else tracked[key] = { actor = actor, collision = true } end
         end
         pcall(function() actor:SetActorEnableCollision(false) end)
         print("[PoppyCheats] Pacified: " .. fullName(actor) .. "\n")
