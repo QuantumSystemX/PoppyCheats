@@ -150,7 +150,7 @@ function M.ResetPlayerRotation(pawn)
 end
 
 function M.SetPlayerScale(pawn, scale)
-    if not valid(pawn) then return false end
+    if not valid(pawn) or type(scale) ~= "number" or scale <= 0 then return false end
     local key = actorKey(pawn)
     local ok, err = pcall(function()
         if scaleOriginal[key] == nil then
@@ -162,6 +162,19 @@ function M.SetPlayerScale(pawn, scale)
         pawn:SetActorScale3D({ X = original.X * scale, Y = original.Y * scale, Z = original.Z * scale })
     end)
     if not ok then print("[PoppyCheats] Scale error: " .. tostring(err) .. "\n") end
+    return ok
+end
+
+function M.ResetPlayerScale(pawn)
+    if not valid(pawn) then return false end
+    local key = actorKey(pawn)
+    local original = scaleOriginal[key]
+    if not original then return true end
+    local ok, err = pcall(function()
+        pawn:SetActorScale3D({ X = original.X, Y = original.Y, Z = original.Z })
+    end)
+    if ok then scaleOriginal[key] = nil
+    else print("[PoppyCheats] Scale reset error: " .. tostring(err) .. "\n") end
     return ok
 end
 
