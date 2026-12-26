@@ -53,8 +53,10 @@ function M.ApplyGodMode(pawn, enabled)
                 saved.canBeDamaged = original == true
             end
             pawn:SetCanBeDamaged(false)
+            if pawn:CanBeDamaged() ~= false then error("God Mode did not disable standard damage") end
         elseif saved.canBeDamaged ~= nil then
             pawn:SetCanBeDamaged(saved.canBeDamaged)
+            if pawn:CanBeDamaged() ~= saved.canBeDamaged then error("original damage state was not restored") end
             saved.canBeDamaged = nil
         end
     end)
@@ -142,6 +144,7 @@ function M.ApplySpeed(pawn, enabled, multiplier)
             if not finite(walk) or not finite(fly) then error("computed speed is not finite") end
             movement.MaxWalkSpeed = walk
             movement.MaxFlySpeed = fly
+            if movement.MaxWalkSpeed ~= walk or movement.MaxFlySpeed ~= fly then error("engine did not apply speed values") end
         else
             if saved.walkSpeed ~= nil then movement.MaxWalkSpeed = saved.walkSpeed end
             if saved.flySpeed ~= nil then movement.MaxFlySpeed = saved.flySpeed end
@@ -185,6 +188,7 @@ function M.SetMovementValue(pawn, property, value)
             saved[key] = original
         end
         target[property] = value
+        if target[property] ~= value then error("engine did not apply " .. property) end
     end)
     if not ok then print("[PoppyCheats] " .. property .. " error: " .. tostring(err) .. "\n") end
     return ok
@@ -209,6 +213,7 @@ function M.SetMovementMultiplier(pawn, property, multiplier)
         local desired = saved[key] * multiplier
         if desired ~= desired or desired == math.huge or desired == -math.huge then error("computed movement value is not finite") end
         target[property] = desired
+        if target[property] ~= desired then error("engine did not apply " .. property .. " multiplier") end
     end)
     if not ok then print("[PoppyCheats] " .. property .. " multiplier error: " .. tostring(err) .. "\n") end
     return ok
@@ -224,7 +229,10 @@ function M.ResetMovementValue(pawn, property)
     local saved = savedFor(pawn)
     local key = "base_" .. property
     if saved[key] == nil then return true end
-    local ok, err = pcall(function() target[property] = saved[key] end)
+    local ok, err = pcall(function()
+        target[property] = saved[key]
+        if target[property] ~= saved[key] then error("engine did not restore " .. property) end
+    end)
     if ok then saved[key] = nil
     else print("[PoppyCheats] " .. property .. " reset error: " .. tostring(err) .. "\n") end
     return ok
@@ -261,6 +269,8 @@ function M.SetFOV(controller, value)
             originalFOV[key] = current
         end
         camera:SetFOV(value)
+        local applied = camera:GetFOVAngle()
+        if not finite(applied) or math.abs(applied - value) > 0.1 then error("camera did not apply requested FOV") end
     end)
     if not ok then print("[PoppyCheats] FOV error: " .. tostring(err) .. "\n") end
     return ok
@@ -275,6 +285,8 @@ function M.ResetFOV(controller)
         local original = originalFOV[key]
         if original ~= nil then
             camera:SetFOV(original)
+            local restored = camera:GetFOVAngle()
+            if not finite(restored) or math.abs(restored - original) > 0.1 then error("camera did not restore original FOV") end
             originalFOV[key] = nil
             return original
         end
