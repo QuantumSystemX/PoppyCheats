@@ -143,11 +143,13 @@ end
 
 function M.OnNewActor(callback)
     if type(callback) ~= "function" then return false end
+    local existing = {}
+    for key, actor in pairs(actors) do existing[key] = actor end
     newActorListeners[#newActorListeners + 1] = callback
-    if type(ExecuteInGameThread) == "function" then
+    if type(ExecuteInGameThread) == "function" and next(existing) ~= nil then
         local queued, queueErr = pcall(function()
             ExecuteInGameThread(function()
-                for _, actor in pairs(actors) do
+                for _, actor in pairs(existing) do
                     local callbackOk, callbackErr = pcall(callback, actor)
                     if not callbackOk then
                         print("[PoppyCheats] Actor registry replay listener failed: " .. tostring(callbackErr) .. "\n")
