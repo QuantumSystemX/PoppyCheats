@@ -18,6 +18,18 @@ local function valid(obj)
     return ok and result == true
 end
 
+local function movementOf(pawn)
+    if not valid(pawn) then return nil end
+    local ok, movement = pcall(function() return pawn.CharacterMovement end)
+    if ok and valid(movement) then return movement end
+    local classOk, movementClass = pcall(function() return StaticFindObject("/Script/Engine.CharacterMovementComponent") end)
+    if classOk and valid(movementClass) then
+        local componentOk, component = pcall(function() return pawn:GetComponentByClass(movementClass) end)
+        if componentOk and valid(component) then return component end
+    end
+    return nil
+end
+
 function M.SetPlayerHidden(pawn, hidden)
     if not valid(pawn) or type(hidden) ~= "boolean" then return false end
     local key = actorKey(pawn)
@@ -138,7 +150,11 @@ function M.InspectPawn(pawn)
         local v = pawn:K2_GetActorLocation()
         return string.format("X %.1f | Y %.1f | Z %.1f", v.X, v.Y, v.Z)
     end)
-    read("Rotation", function() return pawn:K2_GetActorRotation():ToString() end)
+    read("Rotation", function()
+        local rotation = pawn:K2_GetActorRotation()
+        if not rotation or not finite(rotation.Pitch) or not finite(rotation.Yaw) or not finite(rotation.Roll) then error("rotation unavailable") end
+        return string.format("Pitch %.1f | Yaw %.1f | Roll %.1f", rotation.Pitch, rotation.Yaw, rotation.Roll)
+    end)
     read("Collision", function() return pawn:GetActorEnableCollision() end)
     read("Can be damaged", function()
         local value = pawn.bCanBeDamaged
@@ -146,11 +162,7 @@ function M.InspectPawn(pawn)
         return value
     end)
     read("Movement component", function()
-        local movement = pawn.CharacterMovement
-        if not valid(movement) then
-            local class = StaticFindObject("/Script/Engine.CharacterMovementComponent")
-            if valid(class) then movement = pawn:GetComponentByClass(class) end
-        end
+        local movement = movementOf(pawn)
         if not valid(movement) then error("CharacterMovement component unavailable through reflection") end
         return movement:GetFullName()
     end)
@@ -161,8 +173,8 @@ end
 function M.StopPlayerVelocity(pawn)
     if not valid(pawn) then return false end
     local ok, err = pcall(function()
-        local movement = pawn:GetCharacterMovement()
-        if not valid(movement) then error("movement component unavailable") end
+        local movement = movementOf(pawn)
+        if not valid(movement) then error("CharacterMovement component unavailable through reflection") end
         movement:StopMovementImmediately()
     end)
     if not ok then print("[PoppyCheats] Stop velocity error: " .. tostring(err) .. "\n") end
