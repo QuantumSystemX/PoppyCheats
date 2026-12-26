@@ -157,6 +157,15 @@ check(Player.ApplyNoClip(pawn, false) == true, "No Clip restores custom movement
 check(pawn.CharacterMovement.MovementMode == 6, "custom movement enum is restored")
 check(pawn.CharacterMovement.CustomMovementMode == 7, "custom movement sub-mode is restored")
 
+check(Player.ApplyNoClip(pawn, true) == true, "No Clip can be re-enabled for independent restore test")
+pawn.CharacterMovement.failMode = 6
+check(Player.ApplyNoClip(pawn, false) == false, "No Clip reports a failed movement restore")
+check(pawn.collision == true, "No Clip restores collision even when movement restore fails")
+check(pawn.CharacterMovement.MovementMode == 5, "failed movement mode remains tracked for retry")
+pawn.CharacterMovement.failMode = nil
+check(Player.ApplyNoClip(pawn, false) == true, "No Clip retries the retained movement restore")
+check(pawn.CharacterMovement.MovementMode == 6, "No Clip retry restores the original custom mode")
+
 pawn.CharacterMovement.failMode = 5
 check(Player.ApplyNoClip(pawn, true) == false, "No Clip reports movement-mode setter failure")
 check(pawn.collision == true, "No Clip rolls collision back after failure")
