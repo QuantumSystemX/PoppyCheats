@@ -64,6 +64,7 @@ function M.ApplyNoClip(pawn, enabled)
         print("[PoppyCheats] No Clip unavailable: CharacterMovement component missing\n")
         return false
     end
+    local wasConfigured = saved.collision ~= nil or saved.mode ~= nil
     local ok, err = pcall(function()
         if enabled then
             if saved.collision == nil then
@@ -84,6 +85,12 @@ function M.ApplyNoClip(pawn, enabled)
             saved.collision, saved.mode = nil, nil
         end
     end)
+    if not ok and enabled and not wasConfigured then
+        -- Roll back a partially applied enable operation.
+        pcall(function() if saved.collision ~= nil then pawn:SetActorEnableCollision(saved.collision) end end)
+        pcall(function() if movement and saved.mode ~= nil then movement:SetMovementMode(saved.mode) end end)
+        saved.collision, saved.mode = nil, nil
+    end
     if not ok then print("[PoppyCheats] No Clip error: " .. tostring(err) .. "\n") end
     return ok
 end
@@ -92,11 +99,20 @@ function M.ApplySpeed(pawn, enabled, multiplier)
     if not valid(pawn) then pawn = currentPawn end
     local movement = movementOf(pawn)
     if not movement then return false end
+    if enabled and (type(multiplier) ~= "number" or multiplier <= 0) then return false end
     local saved = savedFor(pawn)
     local ok, err = pcall(function()
         if enabled then
-            if saved.walkSpeed == nil then saved.walkSpeed = movement.MaxWalkSpeed end
-            if saved.flySpeed == nil then saved.flySpeed = movement.MaxFlySpeed end
+            if saved.walkSpeed == nil then
+                local value = movement.MaxWalkSpeed
+                if type(value) ~= "number" then error("MaxWalkSpeed unavailable") end
+                saved.walkSpeed = value
+            end
+            if saved.flySpeed == nil then
+                local value = movement.MaxFlySpeed
+                if type(value) ~= "number" then error("MaxFlySpeed unavailable") end
+                saved.flySpeed = value
+            end
             movement.MaxWalkSpeed = saved.walkSpeed * multiplier
             movement.MaxFlySpeed = saved.flySpeed * multiplier
         else
@@ -105,14 +121,13 @@ function M.ApplySpeed(pawn, enabled, multiplier)
             saved.walkSpeed, saved.flySpeed = nil, nil
         end
     end)
+    if not ok and enabled then
+        pcall(function() if saved.walkSpeed ~= nil then movement.MaxWalkSpeed = saved.walkSpeed end end)
+        pcall(function() if saved.flySpeed ~= nil then movement.MaxFlySpeed = saved.flySpeed end end)
+        saved.walkSpeed, saved.flySpeed = nil, nil
+    end
     if not ok then print("[PoppyCheats] Speed error: " .. tostring(err) .. "\n") end
     return ok
-end
-
-local function propertyTarget(pawn, movement, property)
-    -- ACharacter::JumpMaxCount belongs to the character, not CharacterMovement.
-    if property == "JumpMaxCount" then return pawn end
-    return movement
 end
 
 function M.SetMovementValue(pawn, property, value)
