@@ -146,6 +146,8 @@ function M.SetPacified(value)
             print("[PoppyCheats] Pacify not applied: no enemy candidates or enumeration failure\n")
             return false
         end
+        local previouslyTracked = {}
+        for key in pairs(tracked) do previouslyTracked[key] = true end
         enabled = true
         local success = true
         for _, actor in ipairs(actors) do
@@ -153,11 +155,14 @@ function M.SetPacified(value)
         end
         if not success then
             enabled = previous
+            -- Roll back only entries created by this call; preserve earlier active pacification.
             for key, saved in pairs(tracked) do
-                if not valid(saved.actor) then
-                    tracked[key] = nil
-                elseif setCollision(saved.actor, saved.collision) then
-                    tracked[key] = nil
+                if not previouslyTracked[key] then
+                    if not valid(saved.actor) then
+                        tracked[key] = nil
+                    elseif setCollision(saved.actor, saved.collision) then
+                        tracked[key] = nil
+                    end
                 end
             end
         end
