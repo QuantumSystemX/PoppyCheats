@@ -2,7 +2,7 @@
 
 In-game single-player mod for **Poppy Playtime Chapter 1 (Steam)**.
 
-## Version 0.1.13
+## Version 0.1.14
 
 PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod scripts provide game-specific features. The F4 panel uses the separate ModMenu shared framework.
 
@@ -82,7 +82,7 @@ Copy this repository's Mods\PoppyCheats folder into Binaries\Win64\Mods\PoppyChe
 
 - The combined enemy-disable preset can interrupt scripted chase/cutscene logic. Restore enemies before progressing; restoration is best-effort and cannot undo game logic that has already advanced.
 
-- Runtime behavior has not yet been tested against the installed Chapter 1 build. Static review fixes in 0.1.13 do not substitute for an in-game test.
+- Runtime behavior has not yet been tested against the installed Chapter 1 build. Static review fixes in 0.1.14 do not substitute for an in-game test.
 - The ModMenu framework and UE4SS versions must be mutually compatible.
 - God Mode may not stop scripted death sequences or direct fail-state triggers.
 - No Clip can bypass puzzle triggers and may strand the player; turn it off before scripted sequences.
@@ -129,7 +129,7 @@ PoppyCheatsBootstrap is a diagnostic native DLL experiment only. It is not the g
 All game-side behavior remains unverified until run in the target game.
 
 
-## Cross-chapter expansion catalog (0.1.13)
+## Cross-chapter expansion catalog (0.1.14)
 
 The new **Expansions** tab catalogs planned hands from Chapters 2–5 and locations from Chapters 2–5. It is intentionally metadata-only at this stage: it does not claim that those hands, assets or maps are playable in Chapter 1.
 
