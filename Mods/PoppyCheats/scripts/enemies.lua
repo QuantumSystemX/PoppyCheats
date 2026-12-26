@@ -96,13 +96,13 @@ function M.SetHiddenActor(actor, value)
     local key = actorKey(actor)
     if value then
         if visibilitySaved[key] == nil then
-            local ok, original = pcall(function() return actor:IsHidden() end)
+            local ok, original = pcall(function() return actor.bHidden end)
             if not ok or original == nil then return false end
             visibilitySaved[key] = original == true
         end
         local ok = pcall(function()
             actor:SetActorHiddenInGame(true)
-            if actor:IsHidden() ~= true then error("hidden state did not change") end
+            if actor.bHidden ~= true then error("hidden state did not change") end
         end)
         return ok
     end
@@ -110,7 +110,7 @@ function M.SetHiddenActor(actor, value)
     if original == nil then return true end
     local ok = pcall(function()
         actor:SetActorHiddenInGame(original)
-        if actor:IsHidden() ~= original then error("visibility state did not restore") end
+        if actor.bHidden ~= original then error("visibility state did not restore") end
     end)
     if ok then visibilitySaved[key] = nil end
     return ok
