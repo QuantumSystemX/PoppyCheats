@@ -280,20 +280,56 @@ function M.GetPosition(pawn)
 end
 
 local originalFOV = {}
+
+local function fovTarget(controller)
+    local pawnOk, pawn = pcall(function() return controller.Pawn end)
+    if pawnOk and valid(pawn) then
+        local classOk, cameraClass = pcall(function() return StaticFindObject("/Script/Engine.CameraComponent") end)
+        if classOk and valid(cameraClass) then
+            local componentOk, component = pcall(function() return pawn:GetComponentByClass(cameraClass) end)
+            if componentOk and valid(component) then
+                local valueOk, current = pcall(function() return component.FieldOfView end)
+                if valueOk and finite(current) and current >= 1 and current <= 179 then
+                    return component, "FieldOfView"
+                end
+            end
+        end
+    end
+
+    -- Fallback for pawns without a reflected CameraComponent.
+    local cameraOk, camera = pcall(function() return controller.PlayerCameraManager end)
+    if cameraOk and valid(camera) then
+        local valueOk, current = pcall(function() return camera.DefaultFOV end)
+        if valueOk and finite(current) and current >= 1 and current <= 179 then
+            return camera, "DefaultFOV"
+        end
+    end
+    return nil, nil
+end
+
 function M.SetFOV(controller, value)
     if not valid(controller) or not finite(value) or value < 1 or value > 179 then return false end
     local ok, err = pcall(function()
-        local camera = controller.PlayerCameraManager
-        if not valid(camera) then error("PlayerCameraManager unavailable") end
-        local key = keyFor(camera)
-        if originalFOV[key] == nil then
-            local current = camera:GetFOVAngle()
-            if not finite(current) or current < 1 or current > 179 then error("cannot read valid original camera FOV") end
-            originalFOV[key] = current
+        local target, property = fovTarget(controller)
+        if not valid(target) or not property then error("no reflected CameraComponent.FieldOfView or PlayerCameraManager.DefaultFOV") end
+        local key = keyFor(controller)
+        local saved = originalFOV[key]
+        if saved and saved.target ~= target then
+            if valid(saved.target) then
+                saved.target[saved.property] = saved.value
+            end
+            originalFOV[key] = nil
+            saved = nil
         end
-        camera:SetFOV(value)
-        local applied = camera:GetFOVAngle()
-        if not finite(applied) or math.abs(applied - value) > 0.1 then error("camera did not apply requested FOV") end
+        if not saved then
+            local current = target[property]
+            if not finite(current) or current < 1 or current > 179 then error("cannot capture valid original FOV property") end
+            saved = { target = target, property = property, value = current }
+            originalFOV[key] = saved
+        end
+        target[property] = value
+        local applied = target[property]
+        if not finite(applied) or math.abs(applied - value) > 0.1 then error("engine did not apply requested FOV property") end
     end)
     if not ok then print("[PoppyCheats] FOV error: " .. tostring(err) .. "\n") end
     return ok
@@ -301,25 +337,21 @@ end
 
 function M.ResetFOV(controller)
     if not valid(controller) then return false end
-    local ok, err = pcall(function()
-        local camera = controller.PlayerCameraManager
-        if not valid(camera) then error("PlayerCameraManager unavailable") end
-        local key = keyFor(camera)
-        local original = originalFOV[key]
-        if original ~= nil then
-            camera:SetFOV(original)
-            local restored = camera:GetFOVAngle()
-            if not finite(restored) or math.abs(restored - original) > 0.1 then error("camera did not restore original FOV") end
-            originalFOV[key] = nil
-            return original
-        end
-        return false
+    local ok, result = pcall(function()
+        local key = keyFor(controller)
+        local saved = originalFOV[key]
+        if not saved then return false end
+        if not valid(saved.target) then error("original FOV target is no longer valid") end
+        saved.target[saved.property] = saved.value
+        local restored = saved.target[saved.property]
+        if not finite(restored) or math.abs(restored - saved.value) > 0.1 then error("engine did not restore original FOV property") end
+        originalFOV[key] = nil
+        return saved.value
     end)
-    if not ok then print("[PoppyCheats] FOV reset error: " .. tostring(err) .. "\n"); return false end
-    if type(err) ~= "number" then return false end
-    return err
+    if not ok then print("[PoppyCheats] FOV reset error: " .. tostring(result) .. "\n"); return false end
+    return type(result) == "number" and result or false
 end
 
--- God Mode uses AActor:SetCanBeDamaged(false). No unsafe post-damage
--- parameter hooks are installed; those callbacks cannot reliably undo damage.
+-- God Mode writes the reflected AActor.bCanBeDamaged property directly.
+-- No unsafe post-damage parameter hooks are installed.
 return M
