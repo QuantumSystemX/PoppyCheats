@@ -84,8 +84,13 @@ function M.ApplyNoClip(pawn, enabled)
                 saved.collision = collision == true
             end
             if saved.mode == nil then
-                local mode, customMode = movement.MovementMode, movement.CustomMovementMode
-                if mode == nil or customMode == nil then error("cannot read original movement mode and custom sub-mode") end
+                local mode = movement.MovementMode
+                if mode == nil then error("cannot read original movement mode") end
+                local customMode = 0
+                if mode == 6 then
+                    customMode = movement.CustomMovementMode
+                    if customMode == nil then error("cannot read original custom movement sub-mode") end
+                end
                 saved.mode, saved.customMode = mode, customMode
             end
             pawn:SetActorEnableCollision(false)
