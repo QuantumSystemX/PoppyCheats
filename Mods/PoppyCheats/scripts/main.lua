@@ -63,7 +63,7 @@ local function setToggle(key, value, callback, sectionId, itemId)
     end
 end
 ModMenu.Init({
-    title = "PoppyCheats 0.1.22", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.23", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
     tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Expansions", "Diagnostics", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
@@ -519,13 +519,13 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
       end },
 } })
 
-ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.22", tab = "Info", items = {
+ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.23", tab = "Info", items = {
     { type = "label", label = "F4 — open / close menu" },
     { type = "label", label = "Runtime: UE4SS + ModMenu shared framework" },
     { type = "label", label = "God Mode blocks standard Unreal damage; scripted kills may bypass it." },
     { type = "label", label = "No Clip can bypass puzzle triggers; disable it before scripted sequences." },
     { type = "label", label = "Offline single-player use only. Runtime behavior remains untested." },
-    { type = "label", label = "Build: 0.1.22 | Pawn state reapplication is hook-dependent." },
+    { type = "label", label = "Build: 0.1.23 | Pawn state reapplication is hook-dependent." },
 } })
 
 local function applyPlayerState(pawn)
@@ -613,4 +613,4 @@ end
 
 -- Do not hook Controller:Possess globally: that also fires for AI controllers.
 
-log("Loaded PoppyCheats 0.1.22. Press F4 to open the menu.")
+log("Loaded PoppyCheats 0.1.23. Press F4 to open the menu.")
