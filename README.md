@@ -12,6 +12,7 @@ In-game single-player mod for **Poppy Playtime Chapter 1 (Steam)**.
 - Added safe UObject validity checks to menu diagnostics and player lookup.
 - Deduplicated actor scans, bounded diagnostic output, and validated scan radii / result limits.
 - Made enemy matching case-insensitive, removed duplicate Pawn/Character enumeration, and improved restore tracking.
+- Replaced non-reflected native getter/setter calls with reflected component/property access for movement, damage state, visibility, rotation inspection and FOV.
 - Added rollback when switching from No Clip to the independent collision toggle fails.
 
 
@@ -20,7 +21,7 @@ PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod
 ## Menu and feature inventory
 
 ### Player
-- God Mode: uses AActor:SetCanBeDamaged(false) on the current player pawn; scripted fail states may bypass it.
+- God Mode: writes the reflected AActor.bCanBeDamaged property on the current player pawn; scripted fail states may bypass it.
 - Refresh Player Reference: reacquires the currently possessed pawn.
 - Stop All Momentum: clears CharacterMovement velocity.
 - Level Camera / Player Tilt: resets pitch and roll while preserving yaw.
@@ -35,7 +36,7 @@ PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod
 - Individual reset buttons and a global movement reset.
 
 ### Camera
-- Field of View: adjustable from 50 to 130 degrees, with reset to the camera's captured original FOV.
+- Field of View: adjusts the possessed pawn CameraComponent.FieldOfView property (or PlayerCameraManager.DefaultFOV when no camera component is exposed), with reset to the captured original value.
 
 ### Visuals
 - Hide / show the player pawn.
