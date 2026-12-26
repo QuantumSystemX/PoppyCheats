@@ -2,6 +2,7 @@ local M = {}
 
 local actors = {}
 local classCache = {}
+local notificationsAvailable = false
 
 local function valid(obj)
     if obj == nil then return false end
@@ -46,7 +47,8 @@ if type(NotifyOnNewObject) == "function" then
             end)
         end)
     end)
-    if not notifyOk then print("[PoppyCheats] Actor registry notification failed: " .. tostring(notifyErr) .. "\n") end
+    if notifyOk then notificationsAvailable = true
+    else print("[PoppyCheats] Actor registry notification failed: " .. tostring(notifyErr) .. "\n") end
 else
     print("[PoppyCheats] NotifyOnNewObject unavailable; actor registry will use its initial snapshot only.\n")
 end
@@ -59,6 +61,7 @@ elseif not scanOk then
 end
 
 function M.GetAll()
+    if not notificationsAvailable then M.Refresh() end
     local result = {}
     for key, actor in pairs(actors) do
         if valid(actor) then
