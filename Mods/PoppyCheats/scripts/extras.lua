@@ -1,6 +1,11 @@
 local M = {}
-local visibilityOriginal = nil
-local collisionOriginal = nil
+local visibilityOriginal = {}
+local collisionOriginal = {}
+
+local function actorKey(actor)
+    local ok, address = pcall(function() return actor:GetAddress() end)
+    return ok and tostring(address) or tostring(actor)
+end
 
 local function valid(obj)
     return obj ~= nil and obj.IsValid and obj:IsValid()
@@ -8,16 +13,21 @@ end
 
 function M.SetPlayerHidden(pawn, hidden)
     if not valid(pawn) then return false end
+    local key = actorKey(pawn)
     local ok, err = pcall(function()
         if hidden then
-            if visibilityOriginal == nil then
-                local readOk, value = pcall(function() return pawn.bHidden end)
-                visibilityOriginal = readOk and value or false
+            if visibilityOriginal[key] == nil then
+                local readOk, value = pcall(function() return pawn:IsHidden() end)
+                if not readOk then error("cannot read original visibility: " .. tostring(value)) end
+                visibilityOriginal[key] = value == true
             end
             pawn:SetActorHiddenInGame(true)
         else
-            pawn:SetActorHiddenInGame(visibilityOriginal == true)
-            visibilityOriginal = nil
+            local original = visibilityOriginal[key]
+            if original ~= nil then
+                pawn:SetActorHiddenInGame(original)
+                visibilityOriginal[key] = nil
+            end
         end
     end)
     if not ok then print("[PoppyCheats] Player visibility error: " .. tostring(err) .. "\n") end
@@ -26,16 +36,19 @@ end
 
 function M.SetPlayerCollision(pawn, enabled)
     if not valid(pawn) then return false end
+    local key = actorKey(pawn)
     local ok, err = pcall(function()
         if enabled then
-            local restore = collisionOriginal
-            if restore == nil then restore = true end
-            pawn:SetActorEnableCollision(restore)
-            collisionOriginal = nil
+            local original = collisionOriginal[key]
+            if original ~= nil then
+                pawn:SetActorEnableCollision(original)
+                collisionOriginal[key] = nil
+            end
         else
-            if collisionOriginal == nil then
+            if collisionOriginal[key] == nil then
                 local readOk, value = pcall(function() return pawn:GetActorEnableCollision() end)
-                collisionOriginal = readOk and value or true
+                if not readOk then error("cannot read original collision state: " .. tostring(value)) end
+                collisionOriginal[key] = value == true
             end
             pawn:SetActorEnableCollision(false)
         end
