@@ -25,7 +25,10 @@ local function getPawn()
     local controller = getController()
     if controller then
         local ok, pawn = pcall(function() return controller.Pawn end)
-        if ok and pawn and pawn:IsValid() then Player.SetCurrentPawn(pawn); return pawn end
+        if ok and pawn then
+            local validOk, isValid = pcall(function() return pawn:IsValid() end)
+            if validOk and isValid == true then Player.SetCurrentPawn(pawn); return pawn end
+        end
     end
     return Player.GetCurrentPawn()
 end
@@ -44,7 +47,7 @@ local function setToggle(key, value, callback, sectionId, itemId)
     end
 end
 ModMenu.Init({
-    title = "PoppyCheats 0.1.20", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.21", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
     tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Expansions", "Diagnostics", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
@@ -291,7 +294,10 @@ ModMenu.Register({ id = "World", title = "World", tab = "World", items = {
           local ok, actors = pcall(function() return FindAllOf("Actor") end)
           if not ok or not actors then log("World scan unavailable"); return end
           local count = 0
-          for _, actor in pairs(actors) do if actor and actor:IsValid() then count = count + 1 end end
+          for _, actor in pairs(actors) do
+              local validOk, isValid = pcall(function() return actor and actor:IsValid() end)
+              if validOk and isValid == true then count = count + 1 end
+          end
           log("World actor count: " .. tostring(count))
       end },
 } })
@@ -315,6 +321,12 @@ ModMenu.Register({ id = "Visuals", title = "Visuals", tab = "Visuals", items = {
           else
               state.playerCollisionDisabled = previous
               ModMenu.Set("Visuals", "playerCollision", previous)
+              if on and not state.noClip then
+                  if safeApply("Restore No Clip after collision failure", function() return Player.ApplyNoClip(getPawn(), true) end) then
+                      state.noClip = true
+                      ModMenu.Set("Movement", "noclip", true)
+                  end
+              end
           end
       end },
     { type = "number", id = "playerScale", label = "Player scale", default = 1.0, min = 0.25, max = 3.0,
@@ -378,6 +390,7 @@ ModMenu.Register({ id = "Diagnostics", title = "Diagnostics", tab = "Diagnostics
 ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items = {
     { type = "label", label = "Menu toggle: F4 | Theme: Dark" },
     { type = "label", label = "Settings are session-only in this development build." },
+    { type = "label", label = "Failed actions are logged; retry restoration if an engine operation fails." },
     { type = "button", id = "resetMovement", label = "Reset Movement Modifiers",
       onClick = function()
           local speedOk = safeApply("Reset Speed", function() return Player.ApplySpeed(getPawn(), false, state.speedMultiplier) end)
@@ -401,41 +414,54 @@ ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.20", tab = "Info", item
     { type = "label", label = "God Mode blocks standard Unreal damage; scripted kills may bypass it." },
     { type = "label", label = "No Clip can bypass puzzle triggers; disable it before scripted sequences." },
     { type = "label", label = "Offline single-player use only. Runtime behavior remains untested." },
+    { type = "label", label = "Build: 0.1.21 | Pawn state reapplication is hook-dependent." },
 } })
 
 local function applyPlayerState(pawn)
     local ok, err = pcall(function()
-        if not pawn or not pawn:IsValid() then return end
+        if not pawn then return end
+        local validOk, isValid = pcall(function() return pawn:IsValid() end)
+        if not validOk or isValid ~= true then return end
         Player.SetCurrentPawn(pawn)
-        if state.godMode then Player.ApplyGodMode(pawn, true) end
-        if state.noClip then Player.ApplyNoClip(pawn, true) end
-        if state.speedEnabled then Player.ApplySpeed(pawn, true, state.speedMultiplier) end
-        if state.jumpMultiplier ~= 1.0 then Player.SetMovementMultiplier(pawn, "JumpZVelocity", state.jumpMultiplier) end
-        if state.gravityMultiplier ~= 1.0 then Player.SetMovementMultiplier(pawn, "GravityScale", state.gravityMultiplier) end
-        if state.airControlSet then Player.SetMovementValue(pawn, "AirControl", state.airControl) end
-        if state.infiniteJump then Player.SetMovementValue(pawn, "JumpMaxCount", 99) end
-        if state.playerHidden then Extras.SetPlayerHidden(pawn, true) end
-        if state.playerCollisionDisabled then Extras.SetPlayerCollision(pawn, false) end
-        if state.playerScale ~= 1.0 then Extras.SetPlayerScale(pawn, state.playerScale) end
+        local failures = {}
+        local function apply(label, condition, callback)
+            if condition then
+                local callOk, result = pcall(callback)
+                if not callOk or result ~= true then failures[#failures + 1] = label end
+            end
+        end
+        apply("God Mode", state.godMode, function() return Player.ApplyGodMode(pawn, true) end)
+        apply("No Clip", state.noClip, function() return Player.ApplyNoClip(pawn, true) end)
+        apply("Speed", state.speedEnabled, function() return Player.ApplySpeed(pawn, true, state.speedMultiplier) end)
+        apply("Jump", state.jumpMultiplier ~= 1.0, function() return Player.SetMovementMultiplier(pawn, "JumpZVelocity", state.jumpMultiplier) end)
+        apply("Gravity", state.gravityMultiplier ~= 1.0, function() return Player.SetMovementMultiplier(pawn, "GravityScale", state.gravityMultiplier) end)
+        apply("Air Control", state.airControlSet, function() return Player.SetMovementValue(pawn, "AirControl", state.airControl) end)
+        apply("Infinite Jump", state.infiniteJump, function() return Player.SetMovementValue(pawn, "JumpMaxCount", 99) end)
+        apply("Player visibility", state.playerHidden, function() return Extras.SetPlayerHidden(pawn, true) end)
+        apply("Player collision", state.playerCollisionDisabled, function() return Extras.SetPlayerCollision(pawn, false) end)
+        apply("Player scale", state.playerScale ~= 1.0, function() return Extras.SetPlayerScale(pawn, state.playerScale) end)
+        if #failures > 0 then log("Pawn state partially reapplied; failed: " .. table.concat(failures, ", ")) end
     end)
     if not ok then log("Pawn state reapply failed: " .. tostring(err)) end
 end
 
 pcall(function()
-    RegisterHook("/Script/Engine.PlayerController:ClientRestart", function(Context, NewPawn)
+    local preId, postId = RegisterHook("/Script/Engine.PlayerController:ClientRestart", function(Context, NewPawn)
         local ok, pawn = pcall(function()
             return NewPawn and NewPawn.get and NewPawn:get() or getPawn()
         end)
         if ok then applyPlayerState(pawn) end
     end)
+    if preId == nil and postId == nil then log("ClientRestart hook did not return hook IDs") end
 end)
 pcall(function()
-    RegisterHook("/Script/Engine.Controller:Possess", function(Context, NewPawn)
+    local preId, postId = RegisterHook("/Script/Engine.Controller:Possess", function(Context, NewPawn)
         local ok, pawn = pcall(function()
             return NewPawn and NewPawn.get and NewPawn:get() or nil
         end)
         if ok and pawn then applyPlayerState(pawn) end
     end)
+    if preId == nil and postId == nil then log("Possess hook did not return hook IDs") end
 end)
 
-log("Loaded. Press F4 to open the menu.")
+log("Loaded PoppyCheats 0.1.21. Press F4 to open the menu.")
