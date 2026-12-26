@@ -40,10 +40,10 @@ end
 function M.GetCurrentPawn() if valid(currentPawn) then return currentPawn end return nil end
 
 function M.ApplyGodMode(pawn, enabled)
+    if type(enabled) ~= "boolean" then return false end
     if not valid(pawn) then pawn = currentPawn end
     if not valid(pawn) then return false end
     currentPawn = pawn
-    enabled = enabled == true
     local saved = savedFor(pawn)
     local ok, err = pcall(function()
         if enabled then
@@ -72,6 +72,7 @@ function M.ApplyGodMode(pawn, enabled)
 end
 
 function M.ApplyNoClip(pawn, enabled)
+    if type(enabled) ~= "boolean" then return false end
     if not valid(pawn) then pawn = currentPawn end
     if not valid(pawn) then return false end
     currentPawn = pawn
@@ -148,6 +149,7 @@ function M.ApplyNoClip(pawn, enabled)
 end
 
 function M.ApplySpeed(pawn, enabled, multiplier)
+    if type(enabled) ~= "boolean" then return false end
     if not valid(pawn) then pawn = currentPawn end
     local movement = movementOf(pawn)
     if not movement then return false end
