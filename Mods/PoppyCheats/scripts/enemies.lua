@@ -19,9 +19,28 @@ local function fullName(obj)
     return ok and name or ""
 end
 local function isEnemy(obj)
-    if not obj or not obj.IsValid or not obj:IsValid() then return false end
+    if not obj or not obj.IsValid then return false end
+    local validOk, isValid = pcall(function() return obj:IsValid() end)
+    if not validOk or not isValid then return false end
     local name = fullName(obj)
     return name ~= "" and not containsAny(name, IGNORE_NAMES) and containsAny(name, ENEMY_NAMES)
+end
+
+local function collectEnemies()
+    local result, seen = {}, {}
+    for _, className in ipairs({ "Pawn", "Character" }) do
+        local ok, actors = pcall(function() return FindAllOf(className) end)
+        if ok and actors then
+            for _, actor in pairs(actors) do
+                if isEnemy(actor) then
+                    local addressOk, address = pcall(function() return actor:GetAddress() end)
+                    local key = addressOk and tostring(address) or tostring(actor)
+                    if not seen[key] then seen[key] = true; result[#result + 1] = actor end
+                end
+            end
+        end
+    end
+    return result
 end
 local function setActor(actor, state)
     if not actor or not actor:IsValid() then return end
@@ -45,19 +64,12 @@ end
 
 function M.Scan()
     local found = 0
-    for _, className in ipairs({ "Pawn", "Character" }) do
-        local ok, actors = pcall(function() return FindAllOf(className) end)
-        if ok and actors then
-            for _, actor in pairs(actors) do
-                if isEnemy(actor) then
-                    found = found + 1
-                    if enabled then setActor(actor, true) end
-                    if hidden then M.SetHiddenActor(actor, true) end
-                    if frozen then M.SetFrozenActor(actor, true) end
-                    print("[PoppyCheats] Enemy candidate: " .. fullName(actor) .. "\n")
-                end
-            end
-        end
+    for _, actor in ipairs(collectEnemies()) do
+        found = found + 1
+        if enabled then setActor(actor, true) end
+        if hidden then M.SetHiddenActor(actor, true) end
+        if frozen then M.SetFrozenActor(actor, true) end
+        print("[PoppyCheats] Enemy candidate: " .. fullName(actor) .. "\n")
     end
     print(string.format("[PoppyCheats] Enemy scan complete. Matches: %d\n", found))
     return found
@@ -74,6 +86,7 @@ function M.SetPacified(value)
         end
         tracked = {}
     end
+    return true
 end
 
 function M.SetHiddenActor(actor, value)
@@ -83,7 +96,8 @@ function M.SetHiddenActor(actor, value)
         if value then
             if visibilitySaved[key] == nil then
                 local readOk, original = pcall(function() return actor:IsHidden() end)
-                visibilitySaved[key] = readOk and original or false
+                if not readOk then return false end
+                visibilitySaved[key] = original == true
             end
             actor:SetActorHiddenInGame(true)
         else
@@ -101,7 +115,8 @@ function M.SetFrozenActor(actor, value)
         if value then
             if tickSaved[key] == nil then
                 local readOk, original = pcall(function() return actor:IsActorTickEnabled() end)
-                tickSaved[key] = readOk and original or true
+                if not readOk then return false end
+                tickSaved[key] = original == true
             end
             actor:SetActorTickEnabled(false)
         else
@@ -114,28 +129,14 @@ end
 
 function M.SetAllHidden(value)
     hidden = value == true
-    if hidden then M.Scan(); return end
-    for _, className in ipairs({ "Pawn", "Character" }) do
-        local ok, actors = pcall(function() return FindAllOf(className) end)
-        if ok and actors then
-            for _, actor in pairs(actors) do
-                if isEnemy(actor) then M.SetHiddenActor(actor, false) end
-            end
-        end
-    end
+    for _, actor in ipairs(collectEnemies()) do M.SetHiddenActor(actor, hidden) end
+    return true
 end
 
 function M.SetAllFrozen(value)
     frozen = value == true
-    if frozen then M.Scan(); return end
-    for _, className in ipairs({ "Pawn", "Character" }) do
-        local ok, actors = pcall(function() return FindAllOf(className) end)
-        if ok and actors then
-            for _, actor in pairs(actors) do
-                if isEnemy(actor) then M.SetFrozenActor(actor, false) end
-            end
-        end
-    end
+    for _, actor in ipairs(collectEnemies()) do M.SetFrozenActor(actor, frozen) end
+    return true
 end
 
 function M.TeleportEnemiesToPlayer(pawn)
@@ -143,20 +144,13 @@ function M.TeleportEnemiesToPlayer(pawn)
     local ok, playerLocation = pcall(function() return pawn:K2_GetActorLocation() end)
     if not ok or not playerLocation then return 0 end
     local moved = 0
-    for _, className in ipairs({ "Pawn", "Character" }) do
-        local scanOk, actors = pcall(function() return FindAllOf(className) end)
-        if scanOk and actors then
-            for _, actor in pairs(actors) do
-                if isEnemy(actor) then
-                    local moveOk = pcall(function()
-                        actor:K2_SetActorLocation({ X = playerLocation.X + 250.0, Y = playerLocation.Y, Z = playerLocation.Z }, false, {}, true)
-                    end)
-                    if moveOk then moved = moved + 1 end
-                end
-            end
-        end
+    for _, actor in ipairs(collectEnemies()) do
+        local moveOk, result = pcall(function()
+            return actor:K2_SetActorLocation({ X = playerLocation.X + 250.0, Y = playerLocation.Y, Z = playerLocation.Z }, false, {}, true)
+        end)
+        if moveOk and result ~= false then moved = moved + 1 end
     end
-    print("[PoppyCheats] Enemy teleport attempts: " .. tostring(moved) .. "\\n")
+    print("[PoppyCheats] Enemy teleport successes: " .. tostring(moved) .. "\n")
     return moved
 end
 
