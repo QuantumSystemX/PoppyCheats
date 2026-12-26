@@ -297,7 +297,13 @@ function M.Teleport(pawn, x, y, z)
     if not valid(pawn) then pawn = currentPawn end
     if not valid(pawn) or not finite(x) or not finite(y) or not finite(z)
         or math.abs(x) > 10000000 or math.abs(y) > 10000000 or math.abs(z) > 10000000 then return false end
+    local original
     local ok, result = pcall(function()
+        local start = pawn:K2_GetActorLocation()
+        if not start or not finite(start.X) or not finite(start.Y) or not finite(start.Z) then
+            error("cannot capture current player location")
+        end
+        original = { X = start.X, Y = start.Y, Z = start.Z }
         local moved = pawn:K2_SetActorLocation({ X = x, Y = y, Z = z }, false, {}, true)
         if moved ~= true then error("engine did not confirm teleport") end
         local actual = pawn:K2_GetActorLocation()
@@ -308,7 +314,17 @@ function M.Teleport(pawn, x, y, z)
         end
         return true
     end)
-    if not ok then print("[PoppyCheats] Teleport error: " .. tostring(result) .. "\\n"); return false end
+    if not ok then
+        if original and valid(pawn) then
+            local rollbackOk = pcall(function()
+                local restored = pawn:K2_SetActorLocation(original, false, {}, true)
+                if restored ~= true then error("position rollback was not confirmed") end
+            end)
+            if not rollbackOk then print("[PoppyCheats] Teleport rollback failed\\n") end
+        end
+        print("[PoppyCheats] Teleport error: " .. tostring(result) .. "\\n")
+        return false
+    end
     return result == true
 end
 
