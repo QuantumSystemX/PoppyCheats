@@ -2,6 +2,7 @@ local ModMenu = require("ModMenu.ModMenu")
 local UEHelpers = require("UEHelpers")
 local Player = require("player")
 local Enemies = require("enemies")
+local Extras = require("extras")
 
 local state = {
     godMode = false, noClip = false, speedEnabled = false, speedMultiplier = 3.0,
@@ -43,9 +44,9 @@ local function refreshMovement()
 end
 
 ModMenu.Init({
-    title = "PoppyCheats 0.1.2", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.3", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
-    tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Settings", "Info" },
+    tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Diagnostics", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
 })
 
@@ -154,6 +155,40 @@ ModMenu.Register({ id = "World", title = "World", tab = "World", items = {
           for _, actor in pairs(actors) do if actor and actor:IsValid() then count = count + 1 end end
           log("World actor count: " .. tostring(count))
       end },
+} })
+
+ModMenu.Register({ id = "Visuals", title = "Visuals", tab = "Visuals", items = {
+    { type = "checkbox", id = "hidePlayer", label = "Invisible Player", default = false,
+      onChange = function(on) safeApply("Invisible Player", function() return Extras.SetPlayerHidden(getPawn(), on) end) end },
+    { type = "checkbox", id = "playerCollision", label = "Disable Player Collision", default = false,
+      onChange = function(on) safeApply("Player Collision", function() return Extras.SetPlayerCollision(getPawn(), not on) end) end },
+    { type = "label", label = "Visibility changes affect the player pawn only. Restore both toggles before cutscenes." },
+} })
+
+ModMenu.Register({ id = "Tools", title = "Tools", tab = "Tools", items = {
+    { type = "button", id = "forwardShort", label = "Teleport Forward (300 units)",
+      onClick = function() safeApply("Forward teleport", function() return Extras.TeleportForward(getPawn(), 300.0) end) end },
+    { type = "button", id = "forwardLong", label = "Teleport Forward (1000 units)",
+      onClick = function() safeApply("Long teleport", function() return Extras.TeleportForward(getPawn(), 1000.0) end) end },
+    { type = "button", id = "inspectPawn", label = "Inspect Player Pawn",
+      onClick = function() Extras.InspectPawn(getPawn()) end },
+    { type = "button", id = "scanHuggy", label = "Search Huggy / Wuggy Actors",
+      onClick = function() Extras.ScanActors({ "huggy", "wuggy" }, { "Actor", "Pawn", "Character" }) end },
+    { type = "button", id = "scanPuzzle", label = "Search Puzzle / Door Actors",
+      onClick = function() Extras.ScanActors({ "puzzle", "door", "lever", "button", "key", "hand" }, { "Actor", "Pawn" }) end },
+    { type = "button", id = "scanGrab", label = "Search GrabPack / Hand Actors",
+      onClick = function() Extras.ScanActors({ "grabpack", "grab_pack", "hand" }, { "Actor", "Pawn" }) end },
+    { type = "label", label = "Teleport distances are world units and may cross level geometry." },
+} })
+
+ModMenu.Register({ id = "Diagnostics", title = "Diagnostics", tab = "Diagnostics", items = {
+    { type = "button", id = "countObjects", label = "Count Runtime Objects",
+      onClick = function() Extras.CountActors() end },
+    { type = "button", id = "inspectPlayer", label = "Print Player State",
+      onClick = function() Extras.InspectPawn(getPawn()) end },
+    { type = "button", id = "scanAllActors", label = "List All Actors (Log)",
+      onClick = function() Extras.ScanActors(nil, { "Actor" }) end },
+    { type = "label", label = "Diagnostics write results to the UE4SS console / log." },
 } })
 
 ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items = {
