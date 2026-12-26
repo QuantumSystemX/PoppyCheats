@@ -81,7 +81,7 @@ namespace
 
     DWORD WINAPI BootstrapThread(void*)
     {
-        WriteLog(L"PoppyCheatsBootstrap 0.1.1 initialized.");
+        WriteLog(L"PoppyCheatsBootstrap 0.1.10 initialized.");
         WriteLog(L"Bootstrap diagnostic only: the UE4SS Lua mod is the actual game integration.");
         return 0;
     }
