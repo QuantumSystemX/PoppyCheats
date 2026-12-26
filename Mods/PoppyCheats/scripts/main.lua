@@ -100,6 +100,9 @@ ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items 
                   if safeApply("Rollback collision override", function() return Extras.SetPlayerCollision(getPawn(), false) end) then
                       state.playerCollisionDisabled = true
                       ModMenu.Set("Visuals", "playerCollision", true)
+                  else
+                      state.playerCollisionDisabled = false
+                      ModMenu.Set("Visuals", "playerCollision", false)
                   end
               end
               ModMenu.Set("Movement", "noclip", state.noClip)
