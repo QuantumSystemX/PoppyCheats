@@ -75,22 +75,23 @@ local function setActor(actor, state)
 end
 
 function M.Scan()
-    local found = 0
+    local found, success = 0, true
     for _, actor in ipairs(collectEnemies()) do
         found = found + 1
-        if enabled then setActor(actor, true) end
-        if hidden then M.SetHiddenActor(actor, true) end
-        if frozen then M.SetFrozenActor(actor, true) end
+        if enabled and not setActor(actor, true) then success = false end
+        if hidden and not M.SetHiddenActor(actor, true) then success = false end
+        if frozen and not M.SetFrozenActor(actor, true) then success = false end
         print("[PoppyCheats] Enemy candidate: " .. fullName(actor) .. "\n")
     end
     print(string.format("[PoppyCheats] Enemy scan complete. Matches: %d\n", found))
-    return found
+    return found, success
 end
 function M.SetPacified(value)
     enabled = value == true
     local success = true
     if enabled then
-        M.Scan()
+        local _, scanSuccess = M.Scan()
+        success = scanSuccess
     else
         for key, saved in pairs(tracked) do
             if isValid(saved.actor) then
