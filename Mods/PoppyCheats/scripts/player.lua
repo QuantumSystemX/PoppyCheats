@@ -119,6 +119,7 @@ function M.ApplyNoClip(pawn, enabled)
             saved.collision, saved.mode, saved.customMode = nil, nil, nil
         end
     end)
+    local partial = false
     if not ok and enabled then
         -- Roll back each part independently; retain any original value whose rollback failed.
         local collisionRestored = saved.collision == nil
@@ -138,11 +139,12 @@ function M.ApplyNoClip(pawn, enabled)
             end)
             modeRestored = rollbackOk
         end
-        if collisionRestored then saved.collision = nil end
-        if modeRestored then saved.mode, saved.customMode = nil, nil end
+        if collisionRestored then saved.collision = nil else partial = true end
+        if modeRestored then saved.mode, saved.customMode = nil, nil else partial = true end
+        if partial then print("[PoppyCheats] No Clip rollback was incomplete; keeping the toggle active so restoration can be retried.\n") end
     end
     if not ok then print("[PoppyCheats] No Clip error: " .. tostring(err) .. "\n") end
-    return ok
+    return ok or partial
 end
 
 function M.ApplySpeed(pawn, enabled, multiplier)
@@ -187,6 +189,7 @@ function M.ApplySpeed(pawn, enabled, multiplier)
             saved.walkSpeed, saved.flySpeed = nil, nil
         end
     end)
+    local partial = false
     if not ok and enabled then
         local walkRestored = saved.walkSpeed == nil
         local flyRestored = saved.flySpeed == nil
@@ -198,11 +201,12 @@ function M.ApplySpeed(pawn, enabled, multiplier)
             movement.MaxFlySpeed = saved.flySpeed
             if not finite(movement.MaxFlySpeed) or math.abs(movement.MaxFlySpeed - saved.flySpeed) > 0.05 then error("fly speed rollback was not confirmed") end
         end) end
-        if walkRestored then saved.walkSpeed = nil end
-        if flyRestored then saved.flySpeed = nil end
+        if walkRestored then saved.walkSpeed = nil else partial = true end
+        if flyRestored then saved.flySpeed = nil else partial = true end
+        if partial then print("[PoppyCheats] Speed rollback was incomplete; keeping the toggle active so restoration can be retried.\n") end
     end
     if not ok then print("[PoppyCheats] Speed error: " .. tostring(err) .. "\n") end
-    return ok
+    return ok or partial
 end
 
 local function propertyTarget(pawn, movement, property)
