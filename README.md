@@ -2,7 +2,7 @@
 
 In-game single-player mod for **Poppy Playtime Chapter 1 (Steam)**.
 
-## Version 0.1.6
+## Version 0.1.7
 
 PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod scripts provide game-specific features. The F4 panel uses the separate ModMenu shared framework.
 
@@ -53,6 +53,8 @@ PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod
 - Read-only world actor count diagnostic.
 - Keyword scans for doors, levers, switches, keys, collectibles, checkpoints, interactables, cameras and audio actors.
 - Nearby actor scan with approximate Unreal-unit distance from the player.
+- Sort and list the nearest 20 actors by distance.
+- Inspect matching world actors with best-effort class, location, collision and hidden-state diagnostics.
 - Short and long forward teleport using the pawn's forward vector.
 - Search actor names for Huggy/Wuggy, puzzle/door, GrabPack/hand, camera, audio, checkpoint/save, interactable and trigger candidates.
 - Inspect the player pawn's name, location, rotation, collision, damage flag and movement component.
@@ -109,6 +111,7 @@ PoppyCheatsBootstrap is a diagnostic native DLL experiment only. It is not the g
 - [x] Enemy hide, freeze and reposition controls
 - [x] Player scale control and visual-state restore
 - [x] World keyword scans and nearby-actor distance listing
+- [x] Nearest-actor sorting and world-object inspection diagnostics
 - [x] Player momentum and rotation utility buttons
 - [ ] Verify menu input and panel rendering in Chapter 1
 - [ ] Verify player visibility and collision restoration
