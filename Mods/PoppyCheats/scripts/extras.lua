@@ -24,17 +24,17 @@ function M.SetPlayerHidden(pawn, hidden)
     local ok, err = pcall(function()
         if hidden then
             if visibilityOriginal[key] == nil then
-                local readOk, value = pcall(function() return pawn:IsHidden() end)
+                local readOk, value = pcall(function() return pawn.bHidden end)
                 if not readOk or value == nil then error("cannot read original visibility: " .. tostring(value)) end
                 visibilityOriginal[key] = value == true
             end
             pawn:SetActorHiddenInGame(true)
-            if pawn:IsHidden() ~= true then error("engine did not apply hidden state") end
+            if pawn.bHidden ~= true then error("engine did not apply hidden state") end
         else
             local original = visibilityOriginal[key]
             if original ~= nil then
                 pawn:SetActorHiddenInGame(original)
-                if pawn:IsHidden() ~= original then error("engine did not restore visibility") end
+                if pawn.bHidden ~= original then error("engine did not restore visibility") end
                 visibilityOriginal[key] = nil
             end
         end
