@@ -90,7 +90,7 @@ extern "C" __declspec(dllexport) void PoppyCheatsBootstrap_Initialize() noexcept
     }
     catch (...)
     {
-        OutputDebugStringW(L"PoppyCheatsBootstrap initialization failed.\\n");
+        OutputDebugStringW(L"PoppyCheatsBootstrap initialization failed.\n");
     }
 }
 
