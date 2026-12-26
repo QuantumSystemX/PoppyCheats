@@ -47,7 +47,7 @@ local function makeActor(name, opts)
     function actor:GetFullName() return "BP_" .. self.name .. " /Game/Test." .. self.name end
     function actor:GetActorEnableCollision() return self.collision end
     function actor:SetActorEnableCollision(value)
-        if self.failCollisionValue == value then error("simulated collision setter failure") end
+        if self.failCollisionAll or self.failCollisionValue == value then error("simulated collision setter failure") end
         self.collision = value
     end
     function actor:SetActorHiddenInGame(value)
@@ -65,6 +65,7 @@ local function makeActor(name, opts)
     function actor:K2_SetActorLocation(target)
         if self.failMove then return false end
         if self.misplace then
+            self.misplace = false
             self.location = { X = target.X + 5, Y = target.Y, Z = target.Z }
         else
             self.location = { X = target.X, Y = target.Y, Z = target.Z }
@@ -173,11 +174,10 @@ check(Enemies.SetPacified(false) == true, "failed enable leaves no hidden pacify
 local e = makeActor("HuggyE")
 local f = makeActor("HuggyF")
 registry.actors = { e, f }
-f.failCollisionValue = false
+f.failCollisionAll = true
 -- Fail both the enable and rollback writes; the mod must keep the toggle armed.
-f.failCollisionValue = true
 check(Enemies.SetPacified(true) == true, "incomplete rollback keeps pacify toggle armed")
-f.failCollisionValue = nil
+f.failCollisionAll = false
 check(Enemies.SetPacified(false) == true, "incomplete rollback state can be restored later")
 check(e.collision == true and f.collision == true, "later retry restores both actors")
 
