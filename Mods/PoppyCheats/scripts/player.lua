@@ -23,7 +23,15 @@ local function savedFor(pawn)
 end
 local function movementOf(pawn)
     if not valid(pawn) then return nil end
-    local ok, movement = pcall(function() return pawn:GetCharacterMovement() end)
+    local ok, movement = pcall(function() return pawn.CharacterMovement end)
+    if ok and valid(movement) then return movement end
+    local classOk, movementClass = pcall(function() return StaticFindObject("/Script/Engine.CharacterMovementComponent") end)
+    if classOk and valid(movementClass) then
+        local componentOk, component = pcall(function() return pawn:GetComponentByClass(movementClass) end)
+        if componentOk and valid(component) then return component end
+    end
+    -- Compatibility fallback for game-specific wrappers that expose this native getter.
+    ok, movement = pcall(function() return pawn:GetCharacterMovement() end)
     if ok and valid(movement) then return movement end
     return nil
 end
@@ -44,19 +52,16 @@ function M.ApplyGodMode(pawn, enabled)
         if enabled then
             if saved.canBeDamaged == nil then
                 local readOk, original = pcall(function() return pawn.bCanBeDamaged end)
-                if not readOk or original == nil then
-                    readOk, original = pcall(function() return pawn:CanBeDamaged() end)
-                end
                 if not readOk or type(original) ~= "boolean" then
-                    error("cannot read boolean AActor.bCanBeDamaged / CanBeDamaged")
+                    error("bCanBeDamaged property is not exposed as a boolean")
                 end
-                saved.canBeDamaged = original == true
+                saved.canBeDamaged = original
             end
-            pawn:SetCanBeDamaged(false)
-            if pawn:CanBeDamaged() ~= false then error("God Mode did not disable standard damage") end
+            pawn.bCanBeDamaged = false
+            if pawn.bCanBeDamaged ~= false then error("God Mode did not disable standard damage") end
         elseif saved.canBeDamaged ~= nil then
-            pawn:SetCanBeDamaged(saved.canBeDamaged)
-            if pawn:CanBeDamaged() ~= saved.canBeDamaged then error("original damage state was not restored") end
+            pawn.bCanBeDamaged = saved.canBeDamaged
+            if pawn.bCanBeDamaged ~= saved.canBeDamaged then error("original damage state was not restored") end
             saved.canBeDamaged = nil
         end
     end)
