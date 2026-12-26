@@ -29,6 +29,8 @@ local function getPawn()
             local validOk, isValid = pcall(function() return pawn:IsValid() end)
             if validOk and isValid == true then Player.SetCurrentPawn(pawn); return pawn end
         end
+        -- During possession / respawn transitions, do not fall back to a stale previous pawn.
+        return nil
     end
     return Player.GetCurrentPawn()
 end
@@ -308,6 +310,7 @@ ModMenu.Register({ id = "Visuals", title = "Visuals", tab = "Visuals", items = {
     { type = "checkbox", id = "playerCollision", label = "Disable Player Collision", default = false,
       onChange = function(on)
           local previous = state.playerCollisionDisabled
+          local wasNoClip = state.noClip
           if on and state.noClip then
               if not safeApply("Disable No Clip before collision override", function() return Player.ApplyNoClip(getPawn(), false) end) then
                   ModMenu.Set("Visuals", "playerCollision", previous)
@@ -321,7 +324,7 @@ ModMenu.Register({ id = "Visuals", title = "Visuals", tab = "Visuals", items = {
           else
               state.playerCollisionDisabled = previous
               ModMenu.Set("Visuals", "playerCollision", previous)
-              if on and not state.noClip then
+              if on and wasNoClip then
                   if safeApply("Restore No Clip after collision failure", function() return Player.ApplyNoClip(getPawn(), true) end) then
                       state.noClip = true
                       ModMenu.Set("Movement", "noclip", true)
@@ -445,7 +448,7 @@ local function applyPlayerState(pawn)
     if not ok then log("Pawn state reapply failed: " .. tostring(err)) end
 end
 
-pcall(function()
+local hookOk, hookErr = pcall(function()
     local preId, postId = RegisterHook("/Script/Engine.PlayerController:ClientRestart", function(Context, NewPawn)
         local ok, pawn = pcall(function()
             return NewPawn and NewPawn.get and NewPawn:get() or getPawn()
@@ -454,14 +457,8 @@ pcall(function()
     end)
     if preId == nil and postId == nil then log("ClientRestart hook did not return hook IDs") end
 end)
-pcall(function()
-    local preId, postId = RegisterHook("/Script/Engine.Controller:Possess", function(Context, NewPawn)
-        local ok, pawn = pcall(function()
-            return NewPawn and NewPawn.get and NewPawn:get() or nil
-        end)
-        if ok and pawn then applyPlayerState(pawn) end
-    end)
-    if preId == nil and postId == nil then log("Possess hook did not return hook IDs") end
-end)
+if not hookOk then log("ClientRestart hook registration failed: " .. tostring(hookErr)) end
+
+-- Do not hook Controller:Possess globally: that also fires for AI controllers.
 
 log("Loaded PoppyCheats 0.1.21. Press F4 to open the menu.")
