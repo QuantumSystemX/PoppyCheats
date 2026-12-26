@@ -47,8 +47,8 @@ function M.ApplyGodMode(pawn, enabled)
                 if not readOk or original == nil then
                     readOk, original = pcall(function() return pawn:CanBeDamaged() end)
                 end
-                if not readOk or original == nil then
-                    error("cannot read AActor.bCanBeDamaged / CanBeDamaged")
+                if not readOk or type(original) ~= "boolean" then
+                    error("cannot read boolean AActor.bCanBeDamaged / CanBeDamaged")
                 end
                 saved.canBeDamaged = original == true
             end
