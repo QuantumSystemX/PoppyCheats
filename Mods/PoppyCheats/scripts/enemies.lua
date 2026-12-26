@@ -87,11 +87,24 @@ function M.Scan()
     return found, success
 end
 function M.SetPacified(value)
-    enabled = value == true
+    local requested = value == true
+    local previous = enabled
+    enabled = requested
     local success = true
-    if enabled then
+    if requested then
         local _, scanSuccess = M.Scan()
         success = scanSuccess
+        if not success then
+            enabled = previous
+            for key, saved in pairs(tracked) do
+                if not isValid(saved.actor) then
+                    tracked[key] = nil
+                else
+                    local ok = pcall(function() saved.actor:SetActorEnableCollision(saved.collision) end)
+                    if ok then tracked[key] = nil end
+                end
+            end
+        end
     else
         for key, saved in pairs(tracked) do
             if not isValid(saved.actor) then
@@ -100,6 +113,10 @@ function M.SetPacified(value)
                 local ok = pcall(function() saved.actor:SetActorEnableCollision(saved.collision) end)
                 if ok then tracked[key] = nil else success = false end
             end
+        end
+        if not success then
+            enabled = true
+            for _, actor in ipairs(collectEnemies()) do setActor(actor, true) end
         end
     end
     return success
