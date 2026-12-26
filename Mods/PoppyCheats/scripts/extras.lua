@@ -104,7 +104,7 @@ function M.ScanActors(keywords, classes)
                             end
                             if include then
                                 matches = matches + 1
-                                if matches <= 300 then print("[PoppyCheats] Actor: " .. name .. "\\n") end
+                                if matches <= 300 then print("[PoppyCheats] Actor: " .. name .. "\n") end
                             end
                         end
                     end
@@ -112,7 +112,7 @@ function M.ScanActors(keywords, classes)
             end
         end
     end
-    print(string.format("[PoppyCheats] Actor scan: %d matches / %d unique valid objects (max 300 names listed)\\n", matches, total))
+    print(string.format("[PoppyCheats] Actor scan: %d matches / %d unique valid objects (max 300 names listed)\n", matches, total))
     return matches, total
 end
 
@@ -146,7 +146,7 @@ function M.StopPlayerVelocity(pawn)
         if not valid(movement) then error("movement component unavailable") end
         movement:StopMovementImmediately()
     end)
-    if not ok then print("[PoppyCheats] Stop velocity error: " .. tostring(err) .. "\\n") end
+    if not ok then print("[PoppyCheats] Stop velocity error: " .. tostring(err) .. "\n") end
     return ok
 end
 
@@ -158,7 +158,7 @@ function M.ResetPlayerRotation(pawn)
         local changed = pawn:K2_SetActorRotation({ Pitch = 0.0, Yaw = current.Yaw, Roll = 0.0 }, false)
         if changed == false then error("engine rejected rotation") end
     end)
-    if not ok then print("[PoppyCheats] Rotation reset error: " .. tostring(err) .. "\\n") end
+    if not ok then print("[PoppyCheats] Rotation reset error: " .. tostring(err) .. "\n") end
     return ok
 end
 
@@ -196,7 +196,7 @@ end
 function M.SetActorTick(actor, enabled)
     if not valid(actor) or type(enabled) ~= "boolean" then return false end
     local ok, err = pcall(function() actor:SetActorTickEnabled(enabled == true) end)
-    if not ok then print("[PoppyCheats] Actor tick error: " .. tostring(err) .. "\\n") end
+    if not ok then print("[PoppyCheats] Actor tick error: " .. tostring(err) .. "\n") end
     return ok
 end
 
