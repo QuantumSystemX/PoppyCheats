@@ -153,14 +153,37 @@ function M.GetPosition(pawn)
     return { X = location.X, Y = location.Y, Z = location.Z }
 end
 
+local originalFOV = {}
 function M.SetFOV(controller, value)
     if not valid(controller) then return false end
     local ok, err = pcall(function()
         local camera = controller.PlayerCameraManager
         if not valid(camera) then error("PlayerCameraManager unavailable") end
+        local key = keyFor(camera)
+        if originalFOV[key] == nil then
+            local current = camera:GetFOVAngle()
+            if type(current) ~= "number" then error("cannot read original camera FOV") end
+            originalFOV[key] = current
+        end
         camera:SetFOV(value)
     end)
     if not ok then print("[PoppyCheats] FOV error: " .. tostring(err) .. "\n") end
+    return ok
+end
+
+function M.ResetFOV(controller)
+    if not valid(controller) then return false end
+    local ok, err = pcall(function()
+        local camera = controller.PlayerCameraManager
+        if not valid(camera) then error("PlayerCameraManager unavailable") end
+        local key = keyFor(camera)
+        local original = originalFOV[key]
+        if original ~= nil then
+            camera:SetFOV(original)
+            originalFOV[key] = nil
+        end
+    end)
+    if not ok then print("[PoppyCheats] FOV reset error: " .. tostring(err) .. "\n") end
     return ok
 end
 
