@@ -14,7 +14,7 @@ local function valid(obj)
 end
 local function keyFor(pawn)
     local ok, address = pcall(function() return pawn:GetAddress() end)
-    return ok and tostring(address) or tostring(pawn)
+    return ok and address ~= nil and tostring(address) or tostring(pawn)
 end
 local function savedFor(pawn)
     local key = keyFor(pawn)
@@ -141,9 +141,12 @@ function M.ApplySpeed(pawn, enabled, multiplier)
         end
     end)
     if not ok and enabled then
-        pcall(function() if saved.walkSpeed ~= nil then movement.MaxWalkSpeed = saved.walkSpeed end end)
-        pcall(function() if saved.flySpeed ~= nil then movement.MaxFlySpeed = saved.flySpeed end end)
-        saved.walkSpeed, saved.flySpeed = nil, nil
+        local walkRestored = saved.walkSpeed == nil
+        local flyRestored = saved.flySpeed == nil
+        if saved.walkSpeed ~= nil then walkRestored = pcall(function() movement.MaxWalkSpeed = saved.walkSpeed end) end
+        if saved.flySpeed ~= nil then flyRestored = pcall(function() movement.MaxFlySpeed = saved.flySpeed end) end
+        if walkRestored then saved.walkSpeed = nil end
+        if flyRestored then saved.flySpeed = nil end
     end
     if not ok then print("[PoppyCheats] Speed error: " .. tostring(err) .. "\n") end
     return ok
