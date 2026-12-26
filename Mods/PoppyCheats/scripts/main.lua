@@ -16,7 +16,9 @@ local state = {
 local function log(message) print("[PoppyCheats] " .. tostring(message) .. "\n") end
 local function getController()
     local ok, controller = pcall(function() return UEHelpers:GetPlayerController() end)
-    if ok and controller and controller:IsValid() then return controller end
+    if not ok or not controller then return nil end
+    local validOk, isValid = pcall(function() return controller:IsValid() end)
+    if validOk and isValid == true then return controller end
     return nil
 end
 local function getPawn()
@@ -41,17 +43,8 @@ local function setToggle(key, value, callback, sectionId, itemId)
         if sectionId and itemId then ModMenu.Set(sectionId, itemId, previous == true) end
     end
 end
-local function refreshMovement()
-    local pawn = getPawn()
-    if not pawn then log("Player pawn not found yet"); return end
-    if state.speedEnabled then Player.ApplySpeed(pawn, true, state.speedMultiplier) end
-    Player.SetMovementMultiplier(pawn, "JumpZVelocity", state.jumpMultiplier)
-    Player.SetMovementMultiplier(pawn, "GravityScale", state.gravityMultiplier)
-    Player.SetMovementValue(pawn, "AirControl", state.airControl)
-end
-
 ModMenu.Init({
-    title = "PoppyCheats 0.1.18", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.19", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
     tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Expansions", "Diagnostics", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
@@ -395,7 +388,7 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
       end },
 } })
 
-ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.18", tab = "Info", items = {
+ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.19", tab = "Info", items = {
     { type = "label", label = "F4 — open / close menu" },
     { type = "label", label = "Runtime: UE4SS + ModMenu shared framework" },
     { type = "label", label = "God Mode blocks standard Unreal damage; scripted kills may bypass it." },
@@ -403,25 +396,38 @@ ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.18", tab = "Info", item
     { type = "label", label = "Offline single-player use only. Runtime behavior remains untested." },
 } })
 
+local function applyPlayerState(pawn)
+    local ok, err = pcall(function()
+        if not pawn or not pawn:IsValid() then return end
+        Player.SetCurrentPawn(pawn)
+        if state.godMode then Player.ApplyGodMode(pawn, true) end
+        if state.noClip then Player.ApplyNoClip(pawn, true) end
+        if state.speedEnabled then Player.ApplySpeed(pawn, true, state.speedMultiplier) end
+        if state.jumpMultiplier ~= 1.0 then Player.SetMovementMultiplier(pawn, "JumpZVelocity", state.jumpMultiplier) end
+        if state.gravityMultiplier ~= 1.0 then Player.SetMovementMultiplier(pawn, "GravityScale", state.gravityMultiplier) end
+        if state.airControlSet then Player.SetMovementValue(pawn, "AirControl", state.airControl) end
+        if state.infiniteJump then Player.SetMovementValue(pawn, "JumpMaxCount", 99) end
+        if state.playerHidden then Extras.SetPlayerHidden(pawn, true) end
+        if state.playerCollisionDisabled then Extras.SetPlayerCollision(pawn, false) end
+        if state.playerScale ~= 1.0 then Extras.SetPlayerScale(pawn, state.playerScale) end
+    end)
+    if not ok then log("Pawn state reapply failed: " .. tostring(err)) end
+end
+
 pcall(function()
     RegisterHook("/Script/Engine.PlayerController:ClientRestart", function(Context, NewPawn)
-        local pawn = NewPawn and NewPawn.get and NewPawn:get() or getPawn()
-        if pawn and pawn:IsValid() then
-            Player.SetCurrentPawn(pawn)
-            if state.godMode then Player.ApplyGodMode(pawn, true) end
-            if state.noClip then Player.ApplyNoClip(pawn, true) end
-            if state.speedEnabled then Player.ApplySpeed(pawn, true, state.speedMultiplier) end
-            if state.jumpMultiplier ~= 1.0 then Player.SetMovementMultiplier(pawn, "JumpZVelocity", state.jumpMultiplier) end
-            if state.gravityMultiplier ~= 1.0 then Player.SetMovementMultiplier(pawn, "GravityScale", state.gravityMultiplier) end
-            if state.airControlSet then Player.SetMovementValue(pawn, "AirControl", state.airControl) end
-            if state.infiniteJump then Player.SetMovementValue(pawn, "JumpMaxCount", 99) end
-        end
+        local ok, pawn = pcall(function()
+            return NewPawn and NewPawn.get and NewPawn:get() or getPawn()
+        end)
+        if ok then applyPlayerState(pawn) end
     end)
 end)
 pcall(function()
     RegisterHook("/Script/Engine.Controller:Possess", function(Context, NewPawn)
-        local pawn = NewPawn and NewPawn.get and NewPawn:get() or nil
-        if pawn and pawn:IsValid() then Player.SetCurrentPawn(pawn) end
+        local ok, pawn = pcall(function()
+            return NewPawn and NewPawn.get and NewPawn:get() or nil
+        end)
+        if ok and pawn then applyPlayerState(pawn) end
     end)
 end)
 
