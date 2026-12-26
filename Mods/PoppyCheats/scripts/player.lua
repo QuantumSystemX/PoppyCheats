@@ -3,6 +3,10 @@ local currentPawn = nil
 local originals = {}
 local godModeEnabled = false
 
+local function finite(value)
+    return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
+end
+
 local function valid(obj)
     if obj == nil then return false end
     local ok, result = pcall(function() return obj:IsValid() end)
@@ -84,16 +88,26 @@ function M.ApplyNoClip(pawn, enabled)
             pawn:SetActorEnableCollision(false)
             movement:SetMovementMode(5) -- MOVE_Flying
         else
+            if saved.mode ~= nil and not movement then error("movement component unavailable; original movement mode retained for retry") end
+            if saved.mode ~= nil then movement:SetMovementMode(saved.mode) end
             if saved.collision ~= nil then pawn:SetActorEnableCollision(saved.collision) end
-            if movement and saved.mode ~= nil then movement:SetMovementMode(saved.mode) end
             saved.collision, saved.mode = nil, nil
         end
     end)
-    if not ok and enabled and not wasConfigured then
-        -- Roll back a partially applied enable operation.
-        pcall(function() if saved.collision ~= nil then pawn:SetActorEnableCollision(saved.collision) end end)
-        pcall(function() if movement and saved.mode ~= nil then movement:SetMovementMode(saved.mode) end end)
-        saved.collision, saved.mode = nil, nil
+    if not ok and enabled then
+        -- Roll back each part independently; retain any original value whose rollback failed.
+        local collisionRestored = saved.collision == nil
+        local modeRestored = saved.mode == nil
+        if saved.collision ~= nil then
+            local rollbackOk = pcall(function() pawn:SetActorEnableCollision(saved.collision) end)
+            collisionRestored = rollbackOk
+        end
+        if saved.mode ~= nil and movement then
+            local rollbackOk = pcall(function() movement:SetMovementMode(saved.mode) end)
+            modeRestored = rollbackOk
+        end
+        if collisionRestored then saved.collision = nil end
+        if modeRestored then saved.mode = nil end
     end
     if not ok then print("[PoppyCheats] No Clip error: " .. tostring(err) .. "\n") end
     return ok
@@ -103,7 +117,7 @@ function M.ApplySpeed(pawn, enabled, multiplier)
     if not valid(pawn) then pawn = currentPawn end
     local movement = movementOf(pawn)
     if not movement then return false end
-    if enabled and (type(multiplier) ~= "number" or multiplier <= 0) then return false end
+    if enabled and (not finite(multiplier) or multiplier <= 0 or multiplier > 100) then return false end
     local saved = savedFor(pawn)
     local ok, err = pcall(function()
         if enabled then
@@ -141,7 +155,10 @@ local function propertyTarget(pawn, movement, property)
 end
 
 function M.SetMovementValue(pawn, property, value)
-    if value == nil then return false end
+    if property ~= "JumpMaxCount" and property ~= "AirControl" then return false end
+    if not finite(value) then return false end
+    if property == "JumpMaxCount" and (value < 1 or value > 100 or value % 1 ~= 0) then return false end
+    if property == "AirControl" and (value < 0 or value > 20) then return false end
     if not valid(pawn) then pawn = currentPawn end
     if not valid(pawn) then return false end
     local movement = movementOf(pawn)
@@ -162,7 +179,8 @@ function M.SetMovementValue(pawn, property, value)
 end
 
 function M.SetMovementMultiplier(pawn, property, multiplier)
-    if type(multiplier) ~= "number" or multiplier ~= multiplier or multiplier == math.huge or multiplier == -math.huge then return false end
+    if property ~= "JumpZVelocity" and property ~= "GravityScale" then return false end
+    if not finite(multiplier) or multiplier < 0 or multiplier > 20 then return false end
     if not valid(pawn) then pawn = currentPawn end
     if not valid(pawn) then return false end
     local movement = movementOf(pawn)
@@ -201,25 +219,25 @@ end
 
 function M.Teleport(pawn, x, y, z)
     if not valid(pawn) then pawn = currentPawn end
-    if not valid(pawn) then return false end
+    if not valid(pawn) or not finite(x) or not finite(y) or not finite(z) then return false end
     local ok, result = pcall(function()
         return pawn:K2_SetActorLocation({ X = x, Y = y, Z = z }, false, {}, true)
     end)
-    if not ok then print("[PoppyCheats] Teleport error: " .. tostring(result) .. "\n") end
-    return ok and result ~= false
+    if not ok then print("[PoppyCheats] Teleport error: " .. tostring(result) .. "\n"); return false end
+    return result == true
 end
 
 function M.GetPosition(pawn)
     if not valid(pawn) then pawn = currentPawn end
     if not valid(pawn) then return nil end
     local ok, location = pcall(function() return pawn:K2_GetActorLocation() end)
-    if not ok or not location then return nil end
+    if not ok or not location or not finite(location.X) or not finite(location.Y) or not finite(location.Z) then return nil end
     return { X = location.X, Y = location.Y, Z = location.Z }
 end
 
 local originalFOV = {}
 function M.SetFOV(controller, value)
-    if not valid(controller) then return false end
+    if not valid(controller) or not finite(value) or value < 1 or value > 179 then return false end
     local ok, err = pcall(function()
         local camera = controller.PlayerCameraManager
         if not valid(camera) then error("PlayerCameraManager unavailable") end
@@ -247,9 +265,10 @@ function M.ResetFOV(controller)
             originalFOV[key] = nil
             return original
         end
-        return nil
+        return false
     end)
     if not ok then print("[PoppyCheats] FOV reset error: " .. tostring(err) .. "\n"); return false end
+    if type(err) ~= "number" then return false end
     return err
 end
 
