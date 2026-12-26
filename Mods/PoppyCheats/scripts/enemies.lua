@@ -154,8 +154,15 @@ function M.TeleportEnemiesToPlayer(pawn)
     return moved
 end
 
-if NotifyOnNewObject then
-    pcall(function() NotifyOnNewObject("/Script/Engine.Pawn", function(actor) if enabled and isEnemy(actor) then setActor(actor, true) end end) end)
-    pcall(function() NotifyOnNewObject("/Script/Engine.Character", function(actor) if enabled and isEnemy(actor) then setActor(actor, true) end end) end)
+local function applyActiveEnemyFlags(actor)
+    if not isEnemy(actor) then return end
+    if enabled then setActor(actor, true) end
+    if hidden then M.SetHiddenActor(actor, true) end
+    if frozen then M.SetFrozenActor(actor, true) end
+end
+
+if type(NotifyOnNewObject) == "function" then
+    pcall(function() NotifyOnNewObject("/Script/Engine.Pawn", applyActiveEnemyFlags) end)
+    pcall(function() NotifyOnNewObject("/Script/Engine.Character", applyActiveEnemyFlags) end)
 end
 return M
