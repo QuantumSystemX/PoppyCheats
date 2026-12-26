@@ -39,21 +39,28 @@ local function getClass(className)
 end
 
 -- Register first so actors spawned while the initial snapshot is collected are not missed.
-if type(NotifyOnNewObject) == "function" then
+if type(NotifyOnNewObject) == "function" and type(ExecuteInGameThread) == "function" then
     local notifyOk, notifyErr = pcall(function()
         NotifyOnNewObject("/Script/Engine.Actor", function(actor)
-            -- UE4SS NotifyOnNewObject callbacks run on the game thread. Avoid an
-            -- unnecessary queued closure that could be unavailable on older builds.
-            local addOk, addErr = pcall(addActor, actor)
-            if not addOk then
-                print("[PoppyCheats] Actor registry notification failed: " .. tostring(addErr) .. "\n")
+            -- NotifyOnNewObject does not guarantee callback thread affinity. Marshal
+            -- all UObject access back onto the game thread before touching the actor.
+            local queueOk, queueErr = pcall(function()
+                ExecuteInGameThread(function()
+                    local addOk, addErr = pcall(addActor, actor)
+                    if not addOk then
+                        print("[PoppyCheats] Actor registry notification failed: " .. tostring(addErr) .. "\n")
+                    end
+                end)
+            end)
+            if not queueOk then
+                print("[PoppyCheats] Could not queue actor registry update: " .. tostring(queueErr) .. "\n")
             end
         end)
     end)
     if notifyOk then notificationsAvailable = true
     else print("[PoppyCheats] Actor registry notification failed: " .. tostring(notifyErr) .. "\n") end
 else
-    print("[PoppyCheats] NotifyOnNewObject unavailable; use Refresh Actor Registry to update the snapshot.\n")
+    print("[PoppyCheats] Live actor tracking unavailable; use Refresh Actor Registry to update the snapshot.\n")
 end
 
 local snapshotReady = false
