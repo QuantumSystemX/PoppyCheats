@@ -44,7 +44,7 @@ local function collectEnemies()
     -- Character derives from Pawn; one Pawn enumeration is sufficient and avoids duplicate full scans.
     local ok, actors = pcall(function() return FindAllOf("Pawn") end)
     if not ok then
-        print("[PoppyCheats] Enemy enumeration failed: FindAllOf(Pawn) raised an error\\n")
+        print("[PoppyCheats] Enemy enumeration failed: FindAllOf(Pawn) raised an error\n")
         return result, false
     end
     if actors then
@@ -64,7 +64,7 @@ end
 local function setCollision(actor, value)
     if not valid(actor) then return false end
     local ok, err = pcall(function() actor:SetActorEnableCollision(value) end)
-    if not ok then print("[PoppyCheats] Enemy collision error: " .. tostring(err) .. "\\n") end
+    if not ok then print("[PoppyCheats] Enemy collision error: " .. tostring(err) .. "\n") end
     return ok
 end
 
@@ -75,7 +75,7 @@ local function setActor(actor, state)
         if not tracked[key] then
             local ok, original = pcall(function() return actor:GetActorEnableCollision() end)
             if not ok or original == nil then
-                print("[PoppyCheats] Cannot capture enemy collision state\\n")
+                print("[PoppyCheats] Cannot capture enemy collision state\n")
                 return false
             end
             tracked[key] = { actor = actor, collision = original == true }
@@ -132,9 +132,9 @@ function M.Scan()
         if enabled and not setActor(actor, true) then success = false end
         if hidden and not M.SetHiddenActor(actor, true) then success = false end
         if frozen and not M.SetFrozenActor(actor, true) then success = false end
-        print("[PoppyCheats] Enemy candidate: " .. fullName(actor) .. "\\n")
+        print("[PoppyCheats] Enemy candidate: " .. fullName(actor) .. "\n")
     end
-    print(string.format("[PoppyCheats] Enemy scan complete. Matches: %d\\n", #actors))
+    print(string.format("[PoppyCheats] Enemy scan complete. Matches: %d\n", #actors))
     return #actors, success
 end
 
@@ -143,7 +143,7 @@ function M.SetPacified(value)
     if requested then
         local actors, scanOk = collectEnemies()
         if not scanOk or #actors == 0 then
-            print("[PoppyCheats] Pacify not applied: no enemy candidates or enumeration failure\\n")
+            print("[PoppyCheats] Pacify not applied: no enemy candidates or enumeration failure\n")
             return false
         end
         enabled = true
@@ -226,7 +226,7 @@ function M.TeleportEnemiesToPlayer(pawn)
         local moveOk, result = pcall(function() return actor:K2_SetActorLocation(target, false, {}, true) end)
         if moveOk and result == true then moved = moved + 1 end
     end
-    print("[PoppyCheats] Enemy teleport successes: " .. tostring(moved) .. " / " .. tostring(#actors) .. "\\n")
+    print("[PoppyCheats] Enemy teleport successes: " .. tostring(moved) .. " / " .. tostring(#actors) .. "\n")
     return moved
 end
 
@@ -242,7 +242,7 @@ if type(NotifyOnNewObject) == "function" then
         -- NotifyOnNewObject includes subclasses, so Pawn also covers Character.
         NotifyOnNewObject("/Script/Engine.Pawn", applyActiveEnemyFlags)
     end)
-    if not ok then print("[PoppyCheats] Enemy spawn notification unavailable: " .. tostring(err) .. "\\n") end
+    if not ok then print("[PoppyCheats] Enemy spawn notification unavailable: " .. tostring(err) .. "\n") end
 end
 
 return M
