@@ -172,6 +172,7 @@ end
 function M.SetPacified(value)
     local requested = value == true
     if requested then
+        local previous = enabled
         local actors, scanOk = collectEnemies()
         if not scanOk then return false end
         local previouslyTracked = {}
@@ -185,7 +186,7 @@ function M.SetPacified(value)
             local rollbackComplete = rollbackNewEntries(previouslyTracked, tracked, function(actor, state)
                 return setActor(actor, state)
             end)
-            enabled = not rollbackComplete
+            enabled = rollbackComplete and previous or true
             if not rollbackComplete then
                 print("[PoppyCheats] Pacify partially applied; retained tracking and kept the toggle armed.\\n")
                 return true
@@ -247,6 +248,7 @@ function M.SetAllHidden(value)
 
     local actors, scanOk = collectEnemies()
     if not scanOk then return false end
+    local previous = hidden
     local before = {}
     for key in pairs(visibilitySaved) do before[key] = true end
     hidden = true -- Arm for actors that spawn after this action.
@@ -258,7 +260,7 @@ function M.SetAllHidden(value)
     local rollbackComplete = rollbackNewEntries(before, visibilitySaved, function(actor, state)
         return M.SetHiddenActor(actor, state)
     end)
-    hidden = not rollbackComplete
+    hidden = rollbackComplete and previous or true
     if not rollbackComplete then
         print("[PoppyCheats] Visibility partially applied; retained tracking and kept the toggle armed.\\n")
         return true
@@ -292,6 +294,7 @@ function M.SetAllFrozen(value)
 
     local actors, scanOk = collectEnemies()
     if not scanOk then return false end
+    local previous = frozen
     local before = {}
     for key in pairs(tickSaved) do before[key] = true end
     frozen = true -- Arm for actors that spawn after this action.
@@ -303,7 +306,7 @@ function M.SetAllFrozen(value)
     local rollbackComplete = rollbackNewEntries(before, tickSaved, function(actor, state)
         return M.SetFrozenActor(actor, state)
     end)
-    frozen = not rollbackComplete
+    frozen = rollbackComplete and previous or true
     if not rollbackComplete then
         print("[PoppyCheats] Freeze partially applied; retained tracking and kept the toggle armed.\\n")
         return true
