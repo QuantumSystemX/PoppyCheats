@@ -93,6 +93,10 @@ function M.TeleportForward(pawn, distance)
             Y = location.Y + forward.Y * distance,
             Z = location.Z + forward.Z * distance
         }
+        if not finite(target.X) or not finite(target.Y) or not finite(target.Z)
+            or math.abs(target.X) > 10000000 or math.abs(target.Y) > 10000000 or math.abs(target.Z) > 10000000 then
+            error("computed forward destination is outside safe engine range")
+        end
         local moved = pawn:K2_SetActorLocation(target, false, {}, true)
         if moved ~= true then error("engine did not confirm destination") end
     end)
@@ -216,7 +220,10 @@ function M.SetPlayerScale(pawn, scale)
         end
         local original = scaleOriginal[key]
         local x, y, z = original.X * scale, original.Y * scale, original.Z * scale
-        if not finite(x) or not finite(y) or not finite(z) then error("computed actor scale is not finite") end
+        if not finite(x) or not finite(y) or not finite(z)
+            or math.abs(x) > 10000000 or math.abs(y) > 10000000 or math.abs(z) > 10000000 then
+            error("computed actor scale is outside safe engine range")
+        end
         pawn:SetActorScale3D({ X = x, Y = y, Z = z })
         local applied = pawn:GetActorScale3D()
         if not applied or not finite(applied.X) or not finite(applied.Y) or not finite(applied.Z)
