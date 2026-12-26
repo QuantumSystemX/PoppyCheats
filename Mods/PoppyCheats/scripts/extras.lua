@@ -1,0 +1,126 @@
+local M = {}
+local visibilityOriginal = nil
+local collisionOriginal = nil
+
+local function valid(obj)
+    return obj ~= nil and obj.IsValid and obj:IsValid()
+end
+
+function M.SetPlayerHidden(pawn, hidden)
+    if not valid(pawn) then return false end
+    local ok, err = pcall(function()
+        if hidden then
+            if visibilityOriginal == nil then
+                local readOk, value = pcall(function() return pawn.bHidden end)
+                visibilityOriginal = readOk and value or false
+            end
+            pawn:SetActorHiddenInGame(true)
+        else
+            pawn:SetActorHiddenInGame(visibilityOriginal == true)
+            visibilityOriginal = nil
+        end
+    end)
+    if not ok then print("[PoppyCheats] Player visibility error: " .. tostring(err) .. "\n") end
+    return ok
+end
+
+function M.SetPlayerCollision(pawn, enabled)
+    if not valid(pawn) then return false end
+    local ok, err = pcall(function()
+        if enabled then
+            local restore = collisionOriginal
+            if restore == nil then restore = true end
+            pawn:SetActorEnableCollision(restore)
+            collisionOriginal = nil
+        else
+            if collisionOriginal == nil then
+                local readOk, value = pcall(function() return pawn:GetActorEnableCollision() end)
+                collisionOriginal = readOk and value or true
+            end
+            pawn:SetActorEnableCollision(false)
+        end
+    end)
+    if not ok then print("[PoppyCheats] Player collision error: " .. tostring(err) .. "\n") end
+    return ok
+end
+
+function M.TeleportForward(pawn, distance)
+    if not valid(pawn) then return false end
+    local ok, err = pcall(function()
+        local location = pawn:K2_GetActorLocation()
+        local forward = pawn:GetActorForwardVector()
+        local target = {
+            X = location.X + forward.X * distance,
+            Y = location.Y + forward.Y * distance,
+            Z = location.Z + forward.Z * distance
+        }
+        local moved = pawn:K2_SetActorLocation(target, false, {}, true)
+        if moved == false then error("engine rejected destination") end
+    end)
+    if not ok then print("[PoppyCheats] Forward teleport error: " .. tostring(err) .. "\n") end
+    return ok
+end
+
+function M.ScanActors(keywords, classes)
+    local matches, total = 0, 0
+    for _, className in ipairs(classes or { "Actor", "Pawn", "Character" }) do
+        local ok, actors = pcall(function() return FindAllOf(className) end)
+        if ok and actors then
+            for _, actor in pairs(actors) do
+                if valid(actor) then
+                    total = total + 1
+                    local nameOk, name = pcall(function() return actor:GetFullName() end)
+                    if nameOk and name then
+                        local include = not keywords or #keywords == 0
+                        if not include then
+                            local lower = string.lower(name)
+                            for _, word in ipairs(keywords) do
+                                if string.find(lower, string.lower(word), 1, true) then include = true; break end
+                            end
+                        end
+                        if include then
+                            matches = matches + 1
+                            print("[PoppyCheats] Actor: " .. name .. "\n")
+                        end
+                    end
+                end
+            end
+        end
+    end
+    print(string.format("[PoppyCheats] Actor scan: %d matches / %d valid objects\n", matches, total))
+    return matches, total
+end
+
+function M.InspectPawn(pawn)
+    if not valid(pawn) then print("[PoppyCheats] No valid player pawn\n"); return false end
+    local function read(label, getter)
+        local ok, value = pcall(getter)
+        print("[PoppyCheats] " .. label .. ": " .. (ok and tostring(value) or ("unavailable (" .. tostring(value) .. ")")) .. "\n")
+    end
+    read("Pawn", function() return pawn:GetFullName() end)
+    read("Location", function()
+        local v = pawn:K2_GetActorLocation()
+        return string.format("X %.1f | Y %.1f | Z %.1f", v.X, v.Y, v.Z)
+    end)
+    read("Rotation", function() return pawn:K2_GetActorRotation():ToString() end)
+    read("Collision", function() return pawn:GetActorEnableCollision() end)
+    read("Can be damaged", function() return pawn:GetCanBeDamaged() end)
+    read("Movement component", function() return pawn:GetCharacterMovement():GetFullName() end)
+    return true
+end
+
+function M.CountActors()
+    local counts = {}
+    for _, className in ipairs({ "Actor", "Pawn", "Character", "PlayerController", "PlayerCameraManager" }) do
+        local ok, actors = pcall(function() return FindAllOf(className) end)
+        local count = 0
+        if ok and actors then
+            for _, actor in pairs(actors) do if valid(actor) then count = count + 1 end end
+        end
+        counts[className] = count
+        print(string.format("[PoppyCheats] %s: %d\n", className, count))
+    end
+    return counts
+end
+
+return M
