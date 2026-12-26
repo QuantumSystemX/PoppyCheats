@@ -67,6 +67,8 @@ local function makePawn(opts)
         valid = opts.valid ~= false,
         address = nextAddress,
         CharacterMovement = movement,
+        JumpMaxCount = opts.jumpMaxCount or 2,
+        tick = true,
         bCanBeDamaged = opts.canBeDamaged ~= false,
         bHidden = opts.hidden == true,
         collision = opts.collision ~= false,
@@ -83,6 +85,8 @@ local function makePawn(opts)
     function pawn:GetActorEnableCollision() return self.collision end
     function pawn:SetActorEnableCollision(value) self.collision = value end
     function pawn:SetActorHiddenInGame(value) self.bHidden = value end
+    function pawn:IsActorTickEnabled() return self.tick end
+    function pawn:SetActorTickEnabled(value) self.tick = value end
     function pawn:GetActorScale3D()
         return { X = self.scale.X, Y = self.scale.Y, Z = self.scale.Z }
     end
@@ -197,6 +201,7 @@ check(Player.ResetFOV(controller) == 90, "camera FOV resets to original")
 check(pawn.camera.FieldOfView == 90, "original camera FOV is restored")
 check(Player.SetFOV(controller, 200) == false, "FOV rejects out-of-range values")
 local oldCamera = pawn.camera
+check(Player.SetFOV(controller, 120) == true, "FOV applies before a camera target switch")
 local newCamera = makeCamera(75)
 pawn.camera = newCamera
 check(Player.SetFOV(controller, 110) == true, "FOV follows a changed camera target")
