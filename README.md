@@ -11,13 +11,14 @@ In-game single-player mod for **Poppy Playtime Chapter 1 (Steam)**.
 - Enemy restore operations now reapply successfully restored actors if another actor fails restoration, preserving a coherent global toggle state.
 - Partial enable rollback keeps tracking and the UI toggle armed when some actor changes cannot be reverted.
 - Enemy teleport validates the destination for each actor, reports failures and attempts per-actor rollback.
-- Actor registry no longer repeats the expensive global FindAllOf scan on every diagnostic; manual refresh is available in Diagnostics.
+- Actor registry defers its initial global FindAllOf snapshot off the mod-load path, no longer repeats that expensive scan on every diagnostic, and exposes readiness/live-notification status plus manual refresh in Diagnostics.
 - Player respawn state now uses the ClientRestart post-hook and retries hook registration when PlayerController becomes available.
 - God Mode, movement values, FOV, scale and teleport changes now attempt rollback when readback verification fails.
 - Player and forward teleports verify the actual destination; failed moves attempt to restore the previous location.
-- Rotation reset and actor tick changes now verify the resulting state.
+- Rotation reset, actor tick changes and Stop All Momentum now verify the resulting state; scale/rotation/teleport rollback paths also verify restoration.
 - World scans compare actor addresses instead of wrapper identity and reject malformed keyword filters.
 - Actor diagnostics distinguish unavailable class lookups from a genuine zero count.
+- Added an isolated Lua regression suite with 63 assertions for enemy spawn, toggle, partial-restore, rollback and teleport behavior; it runs in GitHub Actions.
 
 ### 0.1.21 audit fixes
 - Hardened finite-number validation for movement, teleport, FOV and scale inputs.
