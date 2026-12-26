@@ -35,12 +35,13 @@ local function makeMovement()
         AirControl = 0.05,
         Velocity = { X = 100, Y = -50, Z = 20 },
         failMode = nil,
+        failModes = nil,
     }
     function movement:IsValid() return self.valid end
     function movement:GetAddress() return self.address end
     function movement:GetFullName() return "CharacterMovementComponent" end
     function movement:SetMovementMode(mode, custom)
-        if self.failMode == mode then error("simulated movement mode failure") end
+        if self.failMode == mode or (self.failModes and self.failModes[mode]) then error("simulated movement mode failure") end
         self.MovementMode = mode
         if mode == 6 then self.CustomMovementMode = custom or 0 end
     end
@@ -159,6 +160,12 @@ check(pawn.CharacterMovement.MovementMode == 6, "No Clip rolls movement mode bac
 pawn.CharacterMovement.failMode = nil
 pawn.CharacterMovement.MovementMode = 1
 pawn.CharacterMovement.CustomMovementMode = 0
+pawn.CharacterMovement.failModes = { [5] = true, [1] = true }
+check(Player.ApplyNoClip(pawn, true) == true, "No Clip remains armed when rollback itself fails")
+check(pawn.collision == true, "No Clip restores collision even when movement rollback fails")
+pawn.CharacterMovement.failModes = nil
+check(Player.ApplyNoClip(pawn, false) == true, "No Clip can retry incomplete movement restoration")
+check(pawn.CharacterMovement.MovementMode == 1, "No Clip retry restores the original movement mode")
 
 check(Player.ApplySpeed(pawn, true, 3) == true, "custom speed applies")
 check(pawn.CharacterMovement.MaxWalkSpeed == 600, "walk speed multiplier uses original baseline")
