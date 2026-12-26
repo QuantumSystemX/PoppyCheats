@@ -67,7 +67,7 @@ function M.ApplyGodMode(pawn, enabled)
         end
     end)
     if ok then godModeEnabled = enabled end
-    if not ok then print("[PoppyCheats] God Mode error: " .. tostring(err) .. "\\n") end
+    if not ok then print("[PoppyCheats] God Mode error: " .. tostring(err) .. "\n") end
     return ok
 end
 
@@ -238,7 +238,7 @@ function M.SetMovementValue(pawn, property, value)
             error("engine did not apply " .. property .. "; rollback attempted")
         end
     end)
-    if not ok then print("[PoppyCheats] " .. property .. " error: " .. tostring(err) .. "\\n") end
+    if not ok then print("[PoppyCheats] " .. property .. " error: " .. tostring(err) .. "\n") end
     return ok
 end
 
@@ -269,7 +269,7 @@ function M.SetMovementMultiplier(pawn, property, multiplier)
             error("engine did not apply " .. property .. " multiplier; rollback attempted")
         end
     end)
-    if not ok then print("[PoppyCheats] " .. property .. " multiplier error: " .. tostring(err) .. "\\n") end
+    if not ok then print("[PoppyCheats] " .. property .. " multiplier error: " .. tostring(err) .. "\n") end
     return ok
 end
 
@@ -320,9 +320,9 @@ function M.Teleport(pawn, x, y, z)
                 local restored = pawn:K2_SetActorLocation(original, false, {}, true)
                 if restored ~= true then error("position rollback was not confirmed") end
             end)
-            if not rollbackOk then print("[PoppyCheats] Teleport rollback failed\\n") end
+            if not rollbackOk then print("[PoppyCheats] Teleport rollback failed\n") end
         end
-        print("[PoppyCheats] Teleport error: " .. tostring(result) .. "\\n")
+        print("[PoppyCheats] Teleport error: " .. tostring(result) .. "\n")
         return false
     end
     return result == true
@@ -396,9 +396,9 @@ function M.SetFOV(controller, value, pawnOverride)
             pcall(function() target[property] = previous end)
             error("engine did not apply requested FOV property; rollback attempted")
         end
-        if usingDefaultFOV then print("[PoppyCheats] Warning: no CameraComponent found; PlayerCameraManager.DefaultFOV changed, but active view FOV may be controlled elsewhere.\\n") end
+        if usingDefaultFOV then print("[PoppyCheats] Warning: no CameraComponent found; PlayerCameraManager.DefaultFOV changed, but active view FOV may be controlled elsewhere.\n") end
     end)
-    if not ok then print("[PoppyCheats] FOV error: " .. tostring(err) .. "\\n") end
+    if not ok then print("[PoppyCheats] FOV error: " .. tostring(err) .. "\n") end
     return ok
 end
 
