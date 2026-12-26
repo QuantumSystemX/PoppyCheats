@@ -406,6 +406,13 @@ ModMenu.Register({ id = "Diagnostics", title = "Diagnostics", tab = "Diagnostics
           if ok and result == true then log("Actor registry refreshed.")
           else log("Actor registry refresh failed: " .. tostring(result)) end
       end },
+    { type = "button", id = "actorRegistryStatus", label = "Actor Registry Status",
+      onClick = function()
+          local live = Registry.IsLiveTrackingAvailable()
+          local ready = Registry.IsSnapshotReady()
+          log("Actor registry: " .. (ready and "initial snapshot ready" or "initial snapshot pending")
+              .. " | live notifications: " .. (live and "available" or "unavailable; manual refresh required"))
+      end },
     { type = "button", id = "countObjects", label = "Count Runtime Objects",
       onClick = function() Extras.CountActors() end },
     { type = "button", id = "inspectPlayer", label = "Print Player State",
