@@ -273,8 +273,11 @@ function M.TeleportEnemiesToPlayer(pawn)
     for index, actor in ipairs(actors) do
         local target = { X = playerLocation.X + 250.0 + ((index - 1) % 4) * 100.0,
             Y = playerLocation.Y + math.floor((index - 1) / 4) * 100.0, Z = playerLocation.Z }
-        local moveOk, result = pcall(function() return actor:K2_SetActorLocation(target, false, {}, true) end)
-        if moveOk and result == true then moved = moved + 1 end
+        if finite(target.X) and finite(target.Y) and finite(target.Z)
+            and math.abs(target.X) <= 10000000 and math.abs(target.Y) <= 10000000 and math.abs(target.Z) <= 10000000 then
+            local moveOk, result = pcall(function() return actor:K2_SetActorLocation(target, false, {}, true) end)
+            if moveOk and result == true then moved = moved + 1 end
+        end
     end
     print("[PoppyCheats] Enemy teleport successes: " .. tostring(moved) .. " / " .. tostring(#actors) .. "\n")
     return moved
