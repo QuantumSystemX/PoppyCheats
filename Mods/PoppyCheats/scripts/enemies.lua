@@ -383,8 +383,8 @@ if type(NotifyOnNewObject) == "function" then
     local ok, err = pcall(function()
         -- Listen for all AActor subclasses; enemy implementations are not guaranteed to be Pawns.
         NotifyOnNewObject("/Script/Engine.Actor", function(actor)
-            -- Filter synchronously before scheduling work: ordinary actors can spawn frequently.
-            if not isEnemy(actor) then return end
+            -- NotifyOnNewObject callback thread is not assumed to be the game thread.
+            -- Perform name/validity checks and all UObject writes only in the queued callback.
             local queueOk, queueErr = pcall(function()
                 ExecuteInGameThread(function()
                     local applyOk, applyErr = pcall(applyActiveEnemyFlags, actor)
