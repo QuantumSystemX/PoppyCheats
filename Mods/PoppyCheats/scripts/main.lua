@@ -80,6 +80,14 @@ ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items 
       onChange = function(v) state.airControl = v; safeApply("Air control", function() return Player.SetMovementValue(getPawn(), "AirControl", v) end) end },
     { type = "button", id = "resetAir", label = "Reset Air Control",
       onClick = function() state.airControl = 0.5; Player.ResetMovementValue(getPawn(), "AirControl"); ModMenu.Set("Movement", "airControl", 0.5) end },
+    { type = "checkbox", id = "infiniteJump", label = "Infinite / Multi Jump", default = false,
+      onChange = function(on)
+          if on then
+              safeApply("Infinite Jump", function() return Player.SetMovementValue(getPawn(), "JumpMaxCount", 99) end)
+          else
+              Player.ResetMovementValue(getPawn(), "JumpMaxCount")
+          end
+      end },
 } })
 
 ModMenu.Register({ id = "Camera", title = "Camera", tab = "Camera", items = {
