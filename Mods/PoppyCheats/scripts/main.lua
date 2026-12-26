@@ -45,7 +45,7 @@ local function refreshMovement()
 end
 
 ModMenu.Init({
-    title = "PoppyCheats 0.1.6", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.7", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
     tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Diagnostics", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
@@ -128,9 +128,9 @@ ModMenu.Register({ id = "Enemies", title = "Enemies", tab = "Enemies", items = {
     { type = "checkbox", id = "pacify", label = "Pacify Huggy Wuggy", default = false,
       onChange = function(on) setToggle("noMonsters", on, function(v) Enemies.SetPacified(v) end) end },
     { type = "button", id = "scanEnemies", label = "Scan Enemy Actors", onClick = function() Enemies.Scan() end },
-    { type = "checkbox", id = "hideEnemies", label: "Hide Huggy / Wuggy", default = false,
+    { type = "checkbox", id = "hideEnemies", label = "Hide Huggy / Wuggy", default = false,
       onChange = function(on) safeApply("Enemy visibility", function() return Enemies.SetAllHidden(on) end) end },
-    { type: "checkbox", id: "freezeEnemies", label: "Freeze Huggy / Wuggy AI Actors", default = false,
+    { type = "checkbox", id = "freezeEnemies", label: "Freeze Huggy / Wuggy AI Actors", default = false,
       onChange = function(on) safeApply("Enemy freeze", function() return Enemies.SetAllFrozen(on) end) end },
     { type: "button", id: "bringEnemies", label: "Move Enemies Near Player",
       onClick = function() Enemies.TeleportEnemiesToPlayer(getPawn()) end },
@@ -169,6 +169,10 @@ ModMenu.Register({ id = "World", title = "World", tab = "World", items = {
       onClick = function() World.Scan({ "camera", "audio", "sound", "sequence" }) end },
     { type = "button", id = "scanNearby", label = "List Actors Near Player",
       onClick = function() World.ScanNearby(getPawn(), 1500.0) end },
+    { type = "button", id = "nearestActors", label = "Find 20 Nearest Actors",
+      onClick = function() World.ScanNearest(getPawn(), 20) end },
+    { type = "button", id = "inspectWorld", label = "Inspect Matching World Objects",
+      onClick = function() World.InspectMatches({ "door", "lever", "key", "puzzle", "huggy", "wuggy" }, 40) end },
     { type = "label", label = "All world searches are read-only name scans; they do not activate or bypass puzzles." },
     { type = "button", id = "worldScan", label = "Count World Actors",
       onClick = function()
@@ -245,7 +249,7 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
       end },
 } })
 
-ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.6", tab = "Info", items = {
+ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.7", tab = "Info", items = {
     { type = "label", label = "F4 — open / close menu" },
     { type = "label", label = "Runtime: UE4SS + ModMenu shared framework" },
     { type = "label", label = "God Mode blocks standard Unreal damage; scripted kills may bypass it." },
