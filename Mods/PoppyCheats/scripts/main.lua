@@ -45,7 +45,7 @@ local function refreshMovement()
 end
 
 ModMenu.Init({
-    title = "PoppyCheats 0.1.7", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.8", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
     tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Diagnostics", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
@@ -134,6 +134,20 @@ ModMenu.Register({ id = "Enemies", title = "Enemies", tab = "Enemies", items = {
       onChange = function(on) safeApply("Enemy freeze", function() return Enemies.SetAllFrozen(on) end) end },
     { type = "button", id = "bringEnemies", label = "Move Enemies Near Player",
       onClick = function() Enemies.TeleportEnemiesToPlayer(getPawn()) end },
+    { type = "button", id = "disableHuggy", label = "Disable Huggy Completely", variant = "primary",
+      onClick = function()
+          safeApply("Pacify Huggy", function() return Enemies.SetPacified(true) end)
+          safeApply("Hide Huggy", function() return Enemies.SetAllHidden(true) end)
+          safeApply("Freeze Huggy", function() return Enemies.SetAllFrozen(true) end)
+          log("Huggy/Wuggy disable preset applied; use Restore Enemies before scripted progression.")
+      end },
+    { type = "button", id = "restoreEnemies", label = "Restore Enemies",
+      onClick = function()
+          safeApply("Restore enemy collision", function() return Enemies.SetPacified(false) end)
+          safeApply("Restore enemy visibility", function() return Enemies.SetAllHidden(false) end)
+          safeApply("Restore enemy AI tick", function() return Enemies.SetAllFrozen(false) end)
+          log("Enemy collision, visibility and actor tick restoration requested.")
+      end },
     { type = "label", label = "Detection is currently limited to Huggy/Wuggy names to avoid disabling puzzle helpers." },
     { type = "label", label = "Pacification disables actor collision; scripted chase logic may still run." },
 } })
@@ -249,7 +263,7 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
       end },
 } })
 
-ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.7", tab = "Info", items = {
+ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.8", tab = "Info", items = {
     { type = "label", label = "F4 — open / close menu" },
     { type = "label", label = "Runtime: UE4SS + ModMenu shared framework" },
     { type = "label", label = "God Mode blocks standard Unreal damage; scripted kills may bypass it." },
