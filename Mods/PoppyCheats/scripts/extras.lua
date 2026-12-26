@@ -116,7 +116,7 @@ function M.ScanActors(keywords, classes)
         end
     end
     if not includeAll and #classObjects == 0 then
-        print("[PoppyCheats] Actor scan aborted: no requested class could be resolved\\n")
+        print("[PoppyCheats] Actor scan aborted: no requested class could be resolved\n")
         return 0, 0
     end
     for _, actor in ipairs(actors) do
@@ -141,13 +141,13 @@ function M.ScanActors(keywords, classes)
                     end
                     if include then
                         matches = matches + 1
-                        if matches <= 300 then print("[PoppyCheats] Actor: " .. name .. "\\n") end
+                        if matches <= 300 then print("[PoppyCheats] Actor: " .. name .. "\n") end
                     end
                 end
             end
         end
     end
-    print(string.format("[PoppyCheats] Actor scan: %d matches / %d cached objects (max 300 names listed)\\n", matches, total))
+    print(string.format("[PoppyCheats] Actor scan: %d matches / %d cached objects (max 300 names listed)\n", matches, total))
     return matches, total
 end
 
@@ -259,7 +259,7 @@ function M.CountActors()
         local actors, ok = Registry.GetOfClass(className)
         local count = ok and #actors or 0
         counts[className] = count
-        print(string.format("[PoppyCheats] %s: %d\\n", className, count))
+        print(string.format("[PoppyCheats] %s: %d\n", className, count))
     end
     return counts
 end
