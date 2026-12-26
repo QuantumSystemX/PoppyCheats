@@ -331,7 +331,7 @@ function M.SetFOV(controller, value, pawnOverride)
         target[property] = value
         local applied = target[property]
         if not finite(applied) or math.abs(applied - value) > 0.1 then error("engine did not apply requested FOV property") end
-        if usingDefaultFOV then print("[PoppyCheats] Warning: no CameraComponent found; PlayerCameraManager.DefaultFOV changed, but active view FOV may be controlled elsewhere.\\n") end
+        if usingDefaultFOV then print("[PoppyCheats] Warning: no CameraComponent found; PlayerCameraManager.DefaultFOV changed, but active view FOV may be controlled elsewhere.\n") end
     end)
     if not ok then print("[PoppyCheats] FOV error: " .. tostring(err) .. "\n") end
     return ok
