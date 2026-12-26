@@ -2,7 +2,7 @@
 
 In-game single-player mod for **Poppy Playtime Chapter 1 (Steam)**.
 
-## Version 0.1.3
+## Version 0.1.5
 
 PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod scripts provide game-specific features. The F4 panel uses the separate ModMenu shared framework.
 
@@ -11,6 +11,8 @@ PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod
 ### Player
 - God Mode: disables normal damage reception on the current player pawn and hooks standard Unreal damage events.
 - Refresh Player Reference: reacquires the currently possessed pawn.
+- Stop All Momentum: clears CharacterMovement velocity.
+- Level Camera / Player Tilt: resets pitch and roll while preserving yaw.
 
 ### Movement
 - Fly / No Clip: disables pawn collision and switches CharacterMovement to Flying.
@@ -27,6 +29,7 @@ PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod
 ### Visuals
 - Hide / show the player pawn.
 - Disable / restore player collision independently of movement mode.
+- Player size slider with reset to normal scale.
 
 ### Teleport
 - Save current position.
@@ -37,6 +40,9 @@ PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod
 ### Enemies
 - Pacify Huggy Wuggy: disables collision for actors whose object names contain Huggy or Wuggy.
 - Scan matching Pawn / Character objects and log their full names.
+- Hide / restore matching Huggy/Wuggy actors.
+- Freeze / restore matching actors by disabling their actor tick.
+- Move matching enemy actors near the player (experimental; may disrupt scripted sequences).
 
 ### GrabPack
 - Read-only actor-name scan for GrabPack / Hand candidates. No ability unlock is claimed until the actual Chapter 1 implementation is identified.
@@ -44,7 +50,7 @@ PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod
 ### World and tools
 - Read-only world actor count diagnostic.
 - Short and long forward teleport using the pawn's forward vector.
-- Search actor names for Huggy/Wuggy, puzzle/door, and GrabPack/hand candidates.
+- Search actor names for Huggy/Wuggy, puzzle/door, GrabPack/hand, camera, audio, checkpoint/save, interactable and trigger candidates.
 - Inspect the player pawn's name, location, rotation, collision, damage flag and movement component.
 - Count common runtime object classes.
 - Global time scale, checkpoint manipulation and puzzle bypass are not enabled until target-specific classes and state variables are confirmed.
@@ -95,8 +101,11 @@ PoppyCheatsBootstrap is a diagnostic native DLL experiment only. It is not the g
 - [x] Player visibility and independent collision controls
 - [x] Forward teleport utilities
 - [x] Actor search, pawn inspection and runtime object counters
+- [x] Player momentum reset, rotation reset and scale control
+- [x] Enemy hide, freeze and reposition controls
 - [ ] Verify menu input and panel rendering in Chapter 1
 - [ ] Verify player visibility and collision restoration
+- [ ] Verify enemy hide/freeze restoration and actor filtering
 - [ ] Verify player movement and camera property compatibility
 - [ ] Confirm real enemy class names and refine detection
 - [ ] Map GrabPack abilities and puzzle state variables
