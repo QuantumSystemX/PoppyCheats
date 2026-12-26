@@ -87,25 +87,26 @@ function M.ApplyNoClip(pawn, enabled)
                 saved.collision = collision == true
             end
             if saved.mode == nil then
-                local mode = movement.MovementMode
-                if mode == nil then error("cannot read original movement mode") end
-                saved.mode = mode
+                local mode, customMode = movement.MovementMode, movement.CustomMovementMode
+                if mode == nil or customMode == nil then error("cannot read original movement mode and custom sub-mode") end
+                saved.mode, saved.customMode = mode, customMode
             end
             pawn:SetActorEnableCollision(false)
             if pawn:GetActorEnableCollision() ~= false then error("collision disable was not applied") end
-            movement:SetMovementMode(5) -- MOVE_Flying
+            movement:SetMovementMode(5, 0) -- MOVE_Flying
             if movement.MovementMode ~= 5 then error("movement mode did not switch to Flying") end
         else
             if saved.mode ~= nil and not movement then error("movement component unavailable; original movement mode retained for retry") end
             if saved.mode ~= nil then
-                movement:SetMovementMode(saved.mode)
+                movement:SetMovementMode(saved.mode, saved.customMode or 0)
                 if movement.MovementMode ~= saved.mode then error("original movement mode was not restored") end
+                if saved.mode == 6 and movement.CustomMovementMode ~= saved.customMode then error("original custom movement sub-mode was not restored") end
             end
             if saved.collision ~= nil then
                 pawn:SetActorEnableCollision(saved.collision)
                 if pawn:GetActorEnableCollision() ~= saved.collision then error("original collision state was not restored") end
             end
-            saved.collision, saved.mode = nil, nil
+            saved.collision, saved.mode, saved.customMode = nil, nil, nil
         end
     end)
     if not ok and enabled then
@@ -121,13 +122,14 @@ function M.ApplyNoClip(pawn, enabled)
         end
         if saved.mode ~= nil and movement then
             local rollbackOk = pcall(function()
-                movement:SetMovementMode(saved.mode)
+                movement:SetMovementMode(saved.mode, saved.customMode or 0)
                 if movement.MovementMode ~= saved.mode then error("movement rollback was not confirmed") end
+                if saved.mode == 6 and movement.CustomMovementMode ~= saved.customMode then error("custom movement rollback was not confirmed") end
             end)
             modeRestored = rollbackOk
         end
         if collisionRestored then saved.collision = nil end
-        if modeRestored then saved.mode = nil end
+        if modeRestored then saved.mode, saved.customMode = nil, nil end
     end
     if not ok then print("[PoppyCheats] No Clip error: " .. tostring(err) .. "\n") end
     return ok
