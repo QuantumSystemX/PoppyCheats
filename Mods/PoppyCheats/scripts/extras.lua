@@ -109,6 +109,44 @@ function M.InspectPawn(pawn)
     return true
 end
 
+
+function M.StopPlayerVelocity(pawn)
+    if not valid(pawn) then return false end
+    local ok, err = pcall(function()
+        local movement = pawn:GetCharacterMovement()
+        if not valid(movement) then error("movement component unavailable") end
+        movement:StopMovementImmediately()
+    end)
+    if not ok then print("[PoppyCheats] Stop velocity error: " .. tostring(err) .. "\\n") end
+    return ok
+end
+
+function M.ResetPlayerRotation(pawn)
+    if not valid(pawn) then return false end
+    local ok, err = pcall(function()
+        local current = pawn:K2_GetActorRotation()
+        pawn:K2_SetActorRotation({ Pitch = 0.0, Yaw = current.Yaw, Roll = 0.0 }, false)
+    end)
+    if not ok then print("[PoppyCheats] Rotation reset error: " .. tostring(err) .. "\\n") end
+    return ok
+end
+
+function M.SetPlayerScale(pawn, scale)
+    if not valid(pawn) then return false end
+    local ok, err = pcall(function()
+        pawn:SetActorScale3D({ X = scale, Y = scale, Z = scale })
+    end)
+    if not ok then print("[PoppyCheats] Scale error: " .. tostring(err) .. "\\n") end
+    return ok
+end
+
+function M.SetActorTick(actor, enabled)
+    if not valid(actor) then return false end
+    local ok, err = pcall(function() actor:SetActorTickEnabled(enabled == true) end)
+    if not ok then print("[PoppyCheats] Actor tick error: " .. tostring(err) .. "\\n") end
+    return ok
+end
+
 function M.CountActors()
     local counts = {}
     for _, className in ipairs({ "Actor", "Pawn", "Character", "PlayerController", "PlayerCameraManager" }) do
