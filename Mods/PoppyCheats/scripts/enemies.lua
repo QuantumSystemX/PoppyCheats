@@ -188,7 +188,7 @@ function M.SetPacified(value)
             end)
             if rollbackComplete then enabled = previous else enabled = true end
             if not rollbackComplete then
-                print("[PoppyCheats] Pacify partially applied; retained tracking and kept the toggle armed.\\n")
+                print("[PoppyCheats] Pacify partially applied; retained tracking and kept the toggle armed.\n")
                 return true
             end
         end
@@ -262,7 +262,7 @@ function M.SetAllHidden(value)
     end)
     if rollbackComplete then hidden = previous else hidden = true end
     if not rollbackComplete then
-        print("[PoppyCheats] Visibility partially applied; retained tracking and kept the toggle armed.\\n")
+        print("[PoppyCheats] Visibility partially applied; retained tracking and kept the toggle armed.\n")
         return true
     end
     return false
@@ -308,7 +308,7 @@ function M.SetAllFrozen(value)
     end)
     if rollbackComplete then frozen = previous else frozen = true end
     if not rollbackComplete then
-        print("[PoppyCheats] Freeze partially applied; retained tracking and kept the toggle armed.\\n")
+        print("[PoppyCheats] Freeze partially applied; retained tracking and kept the toggle armed.\n")
         return true
     end
     return false
@@ -316,13 +316,13 @@ end
 
 function M.TeleportEnemiesToPlayer(pawn)
     if not valid(pawn) then
-        print("[PoppyCheats] Enemy teleport skipped: player pawn unavailable\\n")
+        print("[PoppyCheats] Enemy teleport skipped: player pawn unavailable\n")
         return 0, false
     end
     local ok, playerLocation = pcall(function() return pawn:K2_GetActorLocation() end)
     if not ok or not playerLocation or not finite(playerLocation.X) or not finite(playerLocation.Y) or not finite(playerLocation.Z)
         or math.abs(playerLocation.X) > 10000000 or math.abs(playerLocation.Y) > 10000000 or math.abs(playerLocation.Z) > 10000000 then
-        print("[PoppyCheats] Enemy teleport skipped: player location is outside safe engine range\\n")
+        print("[PoppyCheats] Enemy teleport skipped: player location is outside safe engine range\n")
         return 0, false
     end
     local actors, scanOk = collectEnemies()
@@ -350,7 +350,7 @@ function M.TeleportEnemiesToPlayer(pawn)
         if success then moved = moved + 1 else failed = failed + 1 end
     end
     print("[PoppyCheats] Enemy teleport successes: " .. tostring(moved) .. " / " .. tostring(#actors)
-        .. " (failed " .. tostring(failed) .. ")\\n")
+        .. " (failed " .. tostring(failed) .. ")\n")
     return moved, failed == 0
 end
 
