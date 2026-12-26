@@ -8,7 +8,7 @@ local Expansions = require("expansions")
 
 local state = {
     godMode = false, noClip = false, speedEnabled = false, speedMultiplier = 3.0,
-    jumpMultiplier = 1.0, gravityMultiplier = 1.0, airControl = 0.5, infiniteJump = false,
+    jumpMultiplier = 1.0, gravityMultiplier = 1.0, airControl = 0.5, airControlSet = false, infiniteJump = false,
     fov = 90.0, noMonsters = false, savedLocation = nil,
     teleportX = 0.0, teleportY = 0.0, teleportZ = 0.0, playerScale = 1.0, playerCollisionDisabled = false,
     playerHidden = false, enemiesHidden = false, enemiesFrozen = false,
@@ -51,7 +51,7 @@ local function refreshMovement()
 end
 
 ModMenu.Init({
-    title = "PoppyCheats 0.1.17", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.18", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
     tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Expansions", "Diagnostics", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
@@ -144,11 +144,17 @@ ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items 
     { type = "number", id = "airControl", label = "Air control", default = 0.5, min = 0.0, max = 5.0,
       onChange = function(v)
           local previous = state.airControl
-          if safeApply("Air control", function() return Player.SetMovementValue(getPawn(), "AirControl", v) end) then state.airControl = v
+          if safeApply("Air control", function() return Player.SetMovementValue(getPawn(), "AirControl", v) end) then
+              state.airControl = v; state.airControlSet = true
           else ModMenu.Set("Movement", "airControl", previous) end
       end },
     { type = "button", id = "resetAir", label = "Reset Air Control",
-      onClick = function() state.airControl = 0.5; Player.ResetMovementValue(getPawn(), "AirControl"); ModMenu.Set("Movement", "airControl", 0.5) end },
+      onClick = function()
+          if safeApply("Reset Air Control", function() return Player.ResetMovementValue(getPawn(), "AirControl") end) then
+              state.airControl = 0.5; state.airControlSet = false
+              ModMenu.Set("Movement", "airControl", 0.5)
+          end
+      end },
     { type = "checkbox", id = "infiniteJump", label = "Infinite / Multi Jump", default = false,
       onChange = function(on)
           local success
@@ -213,21 +219,31 @@ ModMenu.Register({ id = "Enemies", title = "Enemies", tab = "Enemies", items = {
       onClick = function() Enemies.TeleportEnemiesToPlayer(getPawn()) end },
     { type = "button", id = "disableHuggy", label = "Disable Huggy Completely", variant = "primary",
       onClick = function()
-          safeApply("Pacify Huggy", function() return Enemies.SetPacified(true) end)
-          safeApply("Hide Huggy", function() return Enemies.SetAllHidden(true) end)
-          safeApply("Freeze Huggy", function() return Enemies.SetAllFrozen(true) end)
-          state.noMonsters = true; state.enemiesHidden = true; state.enemiesFrozen = true
-          ModMenu.Set("Enemies", "pacify", true); ModMenu.Set("Enemies", "hideEnemies", true); ModMenu.Set("Enemies", "freezeEnemies", true)
-          log("Huggy/Wuggy disable preset applied; use Restore Enemies before scripted progression.")
+          local pacifyOk = safeApply("Pacify Huggy", function() return Enemies.SetPacified(true) end)
+          local hideOk = safeApply("Hide Huggy", function() return Enemies.SetAllHidden(true) end)
+          local freezeOk = safeApply("Freeze Huggy", function() return Enemies.SetAllFrozen(true) end)
+          if pacifyOk then state.noMonsters = true end
+          if hideOk then state.enemiesHidden = true end
+          if freezeOk then state.enemiesFrozen = true end
+          ModMenu.Set("Enemies", "pacify", state.noMonsters)
+          ModMenu.Set("Enemies", "hideEnemies", state.enemiesHidden)
+          ModMenu.Set("Enemies", "freezeEnemies", state.enemiesFrozen)
+          if pacifyOk and hideOk and freezeOk then log("Huggy/Wuggy disable preset applied.")
+          else log("Preset partially applied; failed operations remain unchecked. Retry or use Restore Enemies.") end
       end },
     { type = "button", id = "restoreEnemies", label = "Restore Enemies",
       onClick = function()
-          safeApply("Restore enemy collision", function() return Enemies.SetPacified(false) end)
-          safeApply("Restore enemy visibility", function() return Enemies.SetAllHidden(false) end)
-          safeApply("Restore enemy AI tick", function() return Enemies.SetAllFrozen(false) end)
-          state.noMonsters = false; state.enemiesHidden = false; state.enemiesFrozen = false
-          ModMenu.Set("Enemies", "pacify", false); ModMenu.Set("Enemies", "hideEnemies", false); ModMenu.Set("Enemies", "freezeEnemies", false)
-          log("Enemy collision, visibility and actor tick restoration requested.")
+          local pacifyOk = safeApply("Restore enemy collision", function() return Enemies.SetPacified(false) end)
+          local hideOk = safeApply("Restore enemy visibility", function() return Enemies.SetAllHidden(false) end)
+          local freezeOk = safeApply("Restore enemy AI tick", function() return Enemies.SetAllFrozen(false) end)
+          if pacifyOk then state.noMonsters = false end
+          if hideOk then state.enemiesHidden = false end
+          if freezeOk then state.enemiesFrozen = false end
+          ModMenu.Set("Enemies", "pacify", state.noMonsters)
+          ModMenu.Set("Enemies", "hideEnemies", state.enemiesHidden)
+          ModMenu.Set("Enemies", "freezeEnemies", state.enemiesFrozen)
+          if pacifyOk and hideOk and freezeOk then log("Enemy states restored.")
+          else log("Some enemy states could not be restored; retry Restore Enemies.") end
       end },
     { type = "label", label = "Detection is currently limited to Huggy/Wuggy names to avoid disabling puzzle helpers." },
     { type = "label", label = "Pacification disables actor collision; scripted chase logic may still run." },
@@ -364,7 +380,7 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
     { type = "button", id = "resetMovement", label = "Reset Movement Modifiers",
       onClick = function()
           state.speedEnabled = false; state.speedMultiplier = 3.0; state.jumpMultiplier = 1.0
-          state.gravityMultiplier = 1.0; state.airControl = 0.5
+          state.gravityMultiplier = 1.0; state.airControl = 0.5; state.airControlSet = false
           Player.ApplySpeed(getPawn(), false, 3.0)
           Player.ResetMovementValue(getPawn(), "JumpZVelocity")
           Player.ResetMovementValue(getPawn(), "GravityScale")
@@ -379,7 +395,7 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
       end },
 } })
 
-ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.17", tab = "Info", items = {
+ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.18", tab = "Info", items = {
     { type = "label", label = "F4 — open / close menu" },
     { type = "label", label = "Runtime: UE4SS + ModMenu shared framework" },
     { type = "label", label = "God Mode blocks standard Unreal damage; scripted kills may bypass it." },
@@ -397,7 +413,7 @@ pcall(function()
             if state.speedEnabled then Player.ApplySpeed(pawn, true, state.speedMultiplier) end
             if state.jumpMultiplier ~= 1.0 then Player.SetMovementMultiplier(pawn, "JumpZVelocity", state.jumpMultiplier) end
             if state.gravityMultiplier ~= 1.0 then Player.SetMovementMultiplier(pawn, "GravityScale", state.gravityMultiplier) end
-            if state.airControl ~= 0.5 then Player.SetMovementValue(pawn, "AirControl", state.airControl) end
+            if state.airControlSet then Player.SetMovementValue(pawn, "AirControl", state.airControl) end
             if state.infiniteJump then Player.SetMovementValue(pawn, "JumpMaxCount", 99) end
         end
     end)
