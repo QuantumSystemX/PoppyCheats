@@ -1,6 +1,7 @@
 local M = {}
 local visibilityOriginal = {}
 local collisionOriginal = {}
+local scaleOriginal = {}
 
 local function actorKey(actor)
     local ok, address = pcall(function() return actor:GetAddress() end)
@@ -146,10 +147,17 @@ end
 
 function M.SetPlayerScale(pawn, scale)
     if not valid(pawn) then return false end
+    local key = actorKey(pawn)
     local ok, err = pcall(function()
-        pawn:SetActorScale3D({ X = scale, Y = scale, Z = scale })
+        if scaleOriginal[key] == nil then
+            local original = pawn:GetActorScale3D()
+            if not original then error("cannot read original actor scale") end
+            scaleOriginal[key] = { X = original.X, Y = original.Y, Z = original.Z }
+        end
+        local original = scaleOriginal[key]
+        pawn:SetActorScale3D({ X = original.X * scale, Y = original.Y * scale, Z = original.Z * scale })
     end)
-    if not ok then print("[PoppyCheats] Scale error: " .. tostring(err) .. "\\n") end
+    if not ok then print("[PoppyCheats] Scale error: " .. tostring(err) .. "\n") end
     return ok
 end
 
