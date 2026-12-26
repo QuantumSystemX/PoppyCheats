@@ -37,8 +37,8 @@ local function refreshMovement()
     local pawn = getPawn()
     if not pawn then log("Player pawn not found yet"); return end
     if state.speedEnabled then Player.ApplySpeed(pawn, true, state.speedMultiplier) end
-    Player.SetMovementValue(pawn, "JumpZVelocity", state.jumpMultiplier * 420.0)
-    Player.SetMovementValue(pawn, "GravityScale", state.gravityMultiplier)
+    Player.SetMovementMultiplier(pawn, "JumpZVelocity", state.jumpMultiplier)
+    Player.SetMovementMultiplier(pawn, "GravityScale", state.gravityMultiplier)
     Player.SetMovementValue(pawn, "AirControl", state.airControl)
 end
 
@@ -69,11 +69,11 @@ ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items 
       onChange = function(v) state.speedMultiplier = v; if state.speedEnabled then safeApply("Speed", function() return Player.ApplySpeed(getPawn(), true, v) end) end end },
     { type = "separator" },
     { type = "number", id = "jumpMultiplier", label = "Jump height multiplier", default = 1.0, min = 0.25, max = 5.0,
-      onChange = function(v) state.jumpMultiplier = v; safeApply("Jump height", function() return Player.SetMovementValue(getPawn(), "JumpZVelocity", 420.0 * v) end) end },
+      onChange = function(v) state.jumpMultiplier = v; safeApply("Jump height", function() return Player.SetMovementMultiplier(getPawn(), "JumpZVelocity", v) end) end },
     { type = "button", id = "resetJump", label = "Reset Jump Height",
       onClick = function() state.jumpMultiplier = 1.0; Player.ResetMovementValue(getPawn(), "JumpZVelocity"); ModMenu.Set("Movement", "jumpMultiplier", 1.0) end },
     { type = "number", id = "gravityMultiplier", label = "Gravity scale", default = 1.0, min = 0.0, max = 3.0,
-      onChange = function(v) state.gravityMultiplier = v; safeApply("Gravity", function() return Player.SetMovementValue(getPawn(), "GravityScale", v) end) end },
+      onChange = function(v) state.gravityMultiplier = v; safeApply("Gravity", function() return Player.SetMovementMultiplier(getPawn(), "GravityScale", v) end) end },
     { type = "button", id = "resetGravity", label = "Reset Gravity",
       onClick = function() state.gravityMultiplier = 1.0; Player.ResetMovementValue(getPawn(), "GravityScale"); ModMenu.Set("Movement", "gravityMultiplier", 1.0) end },
     { type = "number", id = "airControl", label = "Air control", default = 0.5, min = 0.0, max = 5.0,
@@ -180,8 +180,8 @@ RegisterHook("/Script/Engine.PlayerController:ClientRestart", function(Context, 
         if state.godMode then Player.ApplyGodMode(pawn, true) end
         if state.noClip then Player.ApplyNoClip(pawn, true) end
         if state.speedEnabled then Player.ApplySpeed(pawn, true, state.speedMultiplier) end
-        if state.jumpMultiplier ~= 1.0 then Player.SetMovementValue(pawn, "JumpZVelocity", 420.0 * state.jumpMultiplier) end
-        if state.gravityMultiplier ~= 1.0 then Player.SetMovementValue(pawn, "GravityScale", state.gravityMultiplier) end
+        if state.jumpMultiplier ~= 1.0 then Player.SetMovementMultiplier(pawn, "JumpZVelocity", state.jumpMultiplier) end
+        if state.gravityMultiplier ~= 1.0 then Player.SetMovementMultiplier(pawn, "GravityScale", state.gravityMultiplier) end
         if state.airControl ~= 0.5 then Player.SetMovementValue(pawn, "AirControl", state.airControl) end
     end
 end)
