@@ -57,7 +57,7 @@ function M.SetPlayerHidden(pawn, hidden)
             end
         end
     end)
-    if not ok then print("[PoppyCheats] Player visibility error: " .. tostring(err) .. "\\n") end
+    if not ok then print("[PoppyCheats] Player visibility error: " .. tostring(err) .. "\n") end
     return ok
 end
 
@@ -87,7 +87,7 @@ function M.SetPlayerCollision(pawn, enabled)
             end
         end
     end)
-    if not ok then print("[PoppyCheats] Player collision error: " .. tostring(err) .. "\\n") end
+    if not ok then print("[PoppyCheats] Player collision error: " .. tostring(err) .. "\n") end
     return ok
 end
 
@@ -123,9 +123,9 @@ function M.TeleportForward(pawn, distance)
                 local restored = pawn:K2_SetActorLocation(original, false, {}, true)
                 if restored ~= true then error("rollback was not confirmed") end
             end)
-            if not rollbackOk then print("[PoppyCheats] Forward teleport rollback failed\\n") end
+            if not rollbackOk then print("[PoppyCheats] Forward teleport rollback failed\n") end
         end
-        print("[PoppyCheats] Forward teleport error: " .. tostring(err) .. "\\n")
+        print("[PoppyCheats] Forward teleport error: " .. tostring(err) .. "\n")
     end
     return ok
 end
@@ -133,17 +133,17 @@ end
 function M.ScanActors(keywords, classes)
     local matches, total = 0, 0
     if keywords ~= nil and type(keywords) ~= "table" then
-        print("[PoppyCheats] Actor scan aborted: keywords must be a table or nil\\n")
+        print("[PoppyCheats] Actor scan aborted: keywords must be a table or nil\n")
         return 0, 0, false
     end
     local registryOk, actors = pcall(function() return Registry.GetAll() end)
     if not registryOk or type(actors) ~= "table" then
-        print("[PoppyCheats] Actor scan aborted: actor registry unavailable\\n")
+        print("[PoppyCheats] Actor scan aborted: actor registry unavailable\n")
         return 0, 0, false
     end
     local classList = classes or { "Actor" }
     if type(classList) ~= "table" then
-        print("[PoppyCheats] Actor scan aborted: class filter must be a table\\n")
+        print("[PoppyCheats] Actor scan aborted: class filter must be a table\n")
         return 0, 0, false
     end
     local includeAll = #classList == 0
@@ -164,10 +164,10 @@ function M.ScanActors(keywords, classes)
         end
     end
     if #unresolved > 0 then
-        print("[PoppyCheats] Actor scan skipped unresolved classes: " .. table.concat(unresolved, ", ") .. "\\n")
+        print("[PoppyCheats] Actor scan skipped unresolved classes: " .. table.concat(unresolved, ", ") .. "\n")
     end
     if not includeAll and #classObjects == 0 then
-        print("[PoppyCheats] Actor scan aborted: no requested class could be resolved\\n")
+        print("[PoppyCheats] Actor scan aborted: no requested class could be resolved\n")
         return 0, 0, false
     end
     for _, actor in ipairs(actors) do
@@ -192,13 +192,13 @@ function M.ScanActors(keywords, classes)
                     end
                     if include then
                         matches = matches + 1
-                        if matches <= 300 then print("[PoppyCheats] Actor: " .. name .. "\\n") end
+                        if matches <= 300 then print("[PoppyCheats] Actor: " .. name .. "\n") end
                     end
                 end
             end
         end
     end
-    print(string.format("[PoppyCheats] Actor scan: %d matches / %d cached objects (max 300 names listed)\\n", matches, total))
+    print(string.format("[PoppyCheats] Actor scan: %d matches / %d cached objects (max 300 names listed)\n", matches, total))
     return matches, total, true
 end
 
@@ -247,7 +247,7 @@ function M.StopPlayerVelocity(pawn)
             end
         end
     end)
-    if not ok then print("[PoppyCheats] Stop velocity error: " .. tostring(err) .. "\\n") end
+    if not ok then print("[PoppyCheats] Stop velocity error: " .. tostring(err) .. "\n") end
     return ok
 end
 
@@ -270,7 +270,7 @@ function M.ResetPlayerRotation(pawn)
         if original and valid(pawn) then
             pcall(function() pawn:K2_SetActorRotation(original, false) end)
         end
-        print("[PoppyCheats] Rotation reset error: " .. tostring(err) .. "\\n")
+        print("[PoppyCheats] Rotation reset error: " .. tostring(err) .. "\n")
     end
     return ok
 end
@@ -304,7 +304,7 @@ function M.SetPlayerScale(pawn, scale)
             error("engine did not apply player scale; previous scale rollback attempted")
         end
     end)
-    if not ok then print("[PoppyCheats] Scale error: " .. tostring(err) .. "\\n") end
+    if not ok then print("[PoppyCheats] Scale error: " .. tostring(err) .. "\n") end
     return ok
 end
 
@@ -340,9 +340,9 @@ function M.ResetPlayerScale(pawn)
                     error("scale rollback was not confirmed")
                 end
             end)
-            if not rollbackOk then print("[PoppyCheats] Scale reset rollback failed\\n") end
+            if not rollbackOk then print("[PoppyCheats] Scale reset rollback failed\n") end
         end
-        print("[PoppyCheats] Scale reset error: " .. tostring(err) .. "\\n")
+        print("[PoppyCheats] Scale reset error: " .. tostring(err) .. "\n")
     end
     return ok
 end
@@ -353,7 +353,7 @@ function M.SetActorTick(actor, enabled)
         actor:SetActorTickEnabled(enabled)
         if actor:IsActorTickEnabled() ~= enabled then error("actor tick state did not change") end
     end)
-    if not ok then print("[PoppyCheats] Actor tick error: " .. tostring(err) .. "\\n") end
+    if not ok then print("[PoppyCheats] Actor tick error: " .. tostring(err) .. "\n") end
     return ok
 end
 
@@ -363,10 +363,10 @@ function M.CountActors()
         local actors, ok = Registry.GetOfClass(className)
         if ok then
             counts[className] = #actors
-            print(string.format("[PoppyCheats] %s: %d\\n", className, #actors))
+            print(string.format("[PoppyCheats] %s: %d\n", className, #actors))
         else
             counts[className] = nil
-            print("[PoppyCheats] " .. className .. ": unavailable (class lookup failed)\\n")
+            print("[PoppyCheats] " .. className .. ": unavailable (class lookup failed)\n")
         end
     end
     return counts
