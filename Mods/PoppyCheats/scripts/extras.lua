@@ -118,7 +118,11 @@ function M.InspectPawn(pawn)
     end)
     read("Rotation", function() return pawn:K2_GetActorRotation():ToString() end)
     read("Collision", function() return pawn:GetActorEnableCollision() end)
-    read("Can be damaged", function() return pawn:GetCanBeDamaged() end)
+    read("Can be damaged", function()
+        local value = pawn.bCanBeDamaged
+        if value == nil then return pawn:CanBeDamaged() end
+        return value
+    end)
     read("Movement component", function() return pawn:GetCharacterMovement():GetFullName() end)
     return true
 end
