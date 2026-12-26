@@ -58,21 +58,26 @@ end
 function M.ApplyNoClip(pawn, enabled)
     if not valid(pawn) then pawn = currentPawn end
     if not valid(pawn) then return false end
+    currentPawn = pawn
     local saved, movement = savedFor(pawn), movementOf(pawn)
+    if enabled and not movement then
+        print("[PoppyCheats] No Clip unavailable: CharacterMovement component missing\n")
+        return false
+    end
     local ok, err = pcall(function()
         if enabled then
             if saved.collision == nil then
-                local collisionOk, collision = pcall(function() return pawn:GetActorEnableCollision() end)
-                if not collisionOk then error("cannot read original collision state: " .. tostring(collision)) end
+                local collision = pawn:GetActorEnableCollision()
+                if collision == nil then error("cannot read original collision state") end
                 saved.collision = collision == true
             end
-            if movement and saved.mode == nil then
-                local modeOk, mode = pcall(function() return movement.MovementMode end)
-                if not modeOk then error("cannot read original movement mode: " .. tostring(mode)) end
+            if saved.mode == nil then
+                local mode = movement.MovementMode
+                if mode == nil then error("cannot read original movement mode") end
                 saved.mode = mode
             end
             pawn:SetActorEnableCollision(false)
-            if movement then movement:SetMovementMode(5) end
+            movement:SetMovementMode(5) -- MOVE_Flying
         else
             if saved.collision ~= nil then pawn:SetActorEnableCollision(saved.collision) end
             if movement and saved.mode ~= nil then movement:SetMovementMode(saved.mode) end
