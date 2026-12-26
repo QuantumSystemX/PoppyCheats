@@ -190,7 +190,7 @@ function M.InspectMatches(keywords, limit)
                     inspected = inspected + 1
                     local pos = location(actor)
                     local collisionOk, collision = pcall(function() return actor:GetActorEnableCollision() end)
-                    local hiddenOk, hidden = pcall(function() return actor:IsHidden() end)
+                    local hiddenOk, hidden = pcall(function() return actor.bHidden end)
                     local classOk, className = pcall(function() return actor:GetClass():GetFullName() end)
                     local positionText = pos and string.format("X %.1f Y %.1f Z %.1f", pos.X, pos.Y, pos.Z) or "unavailable"
                     print(string.format("[PoppyCheats] Inspect #%d: %s | class=%s | %s | collision=%s | hidden=%s\n",
