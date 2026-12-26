@@ -2,7 +2,22 @@
 
 In-game single-player mod for **Poppy Playtime Chapter 1 (Steam)**.
 
-## Version 0.1.21
+## Version 0.1.22
+
+### 0.1.22 audit fixes
+- Enemy discovery now scans cached AActor instances instead of assuming every enemy derives from Pawn.
+- Enemy spawn tracking listens for Actor subclasses, so actor-based enemy implementations are not missed.
+- Pacify, hide and freeze can be armed before an enemy appears; later matching actors inherit the active settings.
+- Enemy restore operations now reapply successfully restored actors if another actor fails restoration, preserving a coherent global toggle state.
+- Partial enable rollback keeps tracking and the UI toggle armed when some actor changes cannot be reverted.
+- Enemy teleport validates the destination for each actor, reports failures and attempts per-actor rollback.
+- Actor registry no longer repeats the expensive global FindAllOf scan on every diagnostic; manual refresh is available in Diagnostics.
+- Player respawn state now uses the ClientRestart post-hook and retries hook registration when PlayerController becomes available.
+- God Mode, movement values, FOV, scale and teleport changes now attempt rollback when readback verification fails.
+- Player and forward teleports verify the actual destination; failed moves attempt to restore the previous location.
+- Rotation reset and actor tick changes now verify the resulting state.
+- World scans compare actor addresses instead of wrapper identity and reject malformed keyword filters.
+- Actor diagnostics distinguish unavailable class lookups from a genuine zero count.
 
 ### 0.1.21 audit fixes
 - Hardened finite-number validation for movement, teleport, FOV and scale inputs.
@@ -55,7 +70,7 @@ PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod
 
 ### Enemies
 - Pacify Huggy Wuggy: disables collision for actors whose object names contain Huggy or Wuggy.
-- Scan matching Pawn / Character objects and log their full names.
+- Scan matching Actor objects and log their full names.
 - Hide / restore matching Huggy/Wuggy actors.
 - Freeze / restore matching actors by disabling their actor tick.
 - Move matching enemy actors near the player (experimental; may disrupt scripted sequences).
@@ -67,7 +82,7 @@ PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod
 
 ### World and tools
 - Stop player momentum and level pitch/roll while preserving yaw.
-- Read-only world actor count diagnostic.
+- Read-only world actor count diagnostic, with a manual actor-registry refresh when live notifications are unavailable.
 - Keyword scans for doors, levers, switches, keys, collectibles, checkpoints, interactables, cameras and audio actors.
 - Nearby actor scan with approximate Unreal-unit distance from the player.
 - Sort and list the nearest 20 actors by distance.
@@ -95,9 +110,9 @@ Copy this repository's Mods\PoppyCheats folder into Binaries\Win64\Mods\PoppyChe
 
 ## Important limitations
 
-- The combined enemy-disable preset can interrupt scripted chase/cutscene logic. Restore enemies before progressing; restoration is best-effort and cannot undo game logic that has already advanced.
+- The combined enemy-disable preset can interrupt scripted chase/cutscene logic. Restore enemies before progressing; restoration is best-effort and cannot undo game logic that has already advanced. If an engine setter fails, the mod retains state for retry and logs partial rollback.
 
-- Runtime behavior has not yet been tested against the installed Chapter 1 build. Static review fixes in 0.1.21 do not substitute for an in-game test.
+- Runtime behavior has not yet been tested against the installed Chapter 1 build. Static review fixes in 0.1.22 do not substitute for an in-game test.
 - The ModMenu framework and UE4SS versions must be mutually compatible.
 - God Mode may not stop scripted death sequences or direct fail-state triggers.
 - No Clip can bypass puzzle triggers and may strand the player; turn it off before scripted sequences.
