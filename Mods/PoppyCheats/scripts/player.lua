@@ -130,6 +130,12 @@ function M.ApplySpeed(pawn, enabled, multiplier)
     return ok
 end
 
+local function propertyTarget(pawn, movement, property)
+    -- JumpMaxCount is an ACharacter property; other supported values belong to CharacterMovement.
+    if property == "JumpMaxCount" then return pawn end
+    return movement
+end
+
 function M.SetMovementValue(pawn, property, value)
     if not valid(pawn) then pawn = currentPawn end
     if not valid(pawn) then return false end
