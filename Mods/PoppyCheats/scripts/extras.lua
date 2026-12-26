@@ -9,7 +9,7 @@ end
 
 local function actorKey(actor)
     local ok, address = pcall(function() return actor:GetAddress() end)
-    return ok and tostring(address) or tostring(actor)
+    return ok and address ~= nil and tostring(address) or tostring(actor)
 end
 
 local function valid(obj)
