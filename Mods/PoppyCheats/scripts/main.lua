@@ -10,7 +10,7 @@ local state = {
     godMode = false, noClip = false, speedEnabled = false, speedMultiplier = 3.0,
     jumpMultiplier = 1.0, gravityMultiplier = 1.0, airControl = 0.5, infiniteJump = false,
     fov = 90.0, noMonsters = false, savedLocation = nil,
-    teleportX = 0.0, teleportY = 0.0, teleportZ = 0.0, playerScale = 1.0,
+    teleportX = 0.0, teleportY = 0.0, teleportZ = 0.0, playerScale = 1.0, playerCollisionDisabled = false,
 }
 local function log(message) print("[PoppyCheats] " .. tostring(message) .. "\n") end
 local function getController()
@@ -69,7 +69,17 @@ ModMenu.Register({ id = "Player", title = "Player", tab = "Player", items = {
 
 ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items = {
     { type = "checkbox", id = "noclip", label = "Fly / No Clip", default = false,
-      onChange = function(on) setToggle("noClip", on, function(v) return Player.ApplyNoClip(getPawn(), v) end) end },
+      onChange = function(on)
+          if on and state.playerCollisionDisabled then
+              safeApply("Restore collision before No Clip", function() return Extras.SetPlayerCollision(getPawn(), true) end)
+              state.playerCollisionDisabled = false
+              ModMenu.Set("Visuals", "playerCollision", false)
+          end
+          setToggle("noClip", on, function(v) return Player.ApplyNoClip(getPawn(), v) end)
+          if not on and state.playerCollisionDisabled then
+              safeApply("Reapply player collision override", function() return Extras.SetPlayerCollision(getPawn(), false) end)
+          end
+      end },
     { type = "checkbox", id = "speedToggle", label = "Enable Custom Speed", default = false,
       onChange = function(on) state.speedEnabled = on == true; safeApply("Speed", function() return Player.ApplySpeed(getPawn(), state.speedEnabled, state.speedMultiplier) end) end },
     { type = "number", id = "speedMultiplier", label = "Speed multiplier", default = 3.0, min = 0.5, max = 10.0,
@@ -203,7 +213,15 @@ ModMenu.Register({ id = "Visuals", title = "Visuals", tab = "Visuals", items = {
     { type = "checkbox", id = "hidePlayer", label = "Invisible Player", default = false,
       onChange = function(on) safeApply("Invisible Player", function() return Extras.SetPlayerHidden(getPawn(), on) end) end },
     { type = "checkbox", id = "playerCollision", label = "Disable Player Collision", default = false,
-      onChange = function(on) safeApply("Player Collision", function() return Extras.SetPlayerCollision(getPawn(), not on) end) end },
+      onChange = function(on)
+          if on and state.noClip then
+              safeApply("Disable No Clip before collision override", function() return Player.ApplyNoClip(getPawn(), false) end)
+              state.noClip = false
+              ModMenu.Set("Movement", "noclip", false)
+          end
+          state.playerCollisionDisabled = on == true
+          safeApply("Player Collision", function() return Extras.SetPlayerCollision(getPawn(), not on) end)
+      end },
     { type = "number", id = "playerScale", label = "Player scale", default = 1.0, min = 0.25, max = 3.0,
       onChange = function(v) state.playerScale = v; safeApply("Player scale", function() return Extras.SetPlayerScale(getPawn(), v) end) end },
     { type = "button", id = "resetPlayerScale", label = "Reset Player Scale",
