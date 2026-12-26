@@ -89,11 +89,10 @@ end
 if type(ExecuteInGameThread) == "function" then
     local queued, queueErr = pcall(function() ExecuteInGameThread(takeInitialSnapshot) end)
     if not queued then
-        print("[PoppyCheats] Could not queue initial actor snapshot: " .. tostring(queueErr) .. "\n")
-        takeInitialSnapshot()
+        print("[PoppyCheats] Could not queue initial actor snapshot; use Refresh Actor Registry: " .. tostring(queueErr) .. "\n")
     end
 else
-    takeInitialSnapshot()
+    print("[PoppyCheats] Initial actor snapshot deferred; ExecuteInGameThread unavailable. Use Refresh Actor Registry.\n")
 end
 
 function M.GetAll()
