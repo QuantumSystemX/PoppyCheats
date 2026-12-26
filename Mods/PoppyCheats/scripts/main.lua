@@ -15,6 +15,9 @@ local state = {
     playerHidden = false, enemiesHidden = false, enemiesFrozen = false,
 }
 local function log(message) print("[PoppyCheats] " .. tostring(message) .. "\n") end
+local function finiteNumber(value)
+    return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
+end
 local function isValid(obj)
     if obj == nil then return false end
     local ok, result = pcall(function() return obj:IsValid() end)
@@ -126,6 +129,11 @@ ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items 
     { type = "number", id = "speedMultiplier", label = "Speed multiplier", default = 3.0, min = 0.5, max = 10.0,
       onChange = function(v)
           local previous = state.speedMultiplier
+          if not finiteNumber(v) or v < 0.5 or v > 10.0 then
+              ModMenu.Set("Movement", "speedMultiplier", previous)
+              log("Speed multiplier must be between 0.5 and 10.")
+              return
+          end
           state.speedMultiplier = v
           if state.speedEnabled and not safeApply("Speed", function() return Player.ApplySpeed(getPawn(), true, v) end) then
               state.speedMultiplier = previous; ModMenu.Set("Movement", "speedMultiplier", previous)
@@ -135,6 +143,11 @@ ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items 
     { type = "number", id = "jumpMultiplier", label = "Jump height multiplier", default = 1.0, min = 0.25, max = 5.0,
       onChange = function(v)
           local previous = state.jumpMultiplier
+          if not finiteNumber(v) or v < 0.25 or v > 5.0 then
+              ModMenu.Set("Movement", "jumpMultiplier", previous)
+              log("Jump multiplier must be between 0.25 and 5.")
+              return
+          end
           if safeApply("Jump height", function() return Player.SetMovementMultiplier(getPawn(), "JumpZVelocity", v) end) then state.jumpMultiplier = v
           else ModMenu.Set("Movement", "jumpMultiplier", previous) end
       end },
@@ -147,6 +160,11 @@ ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items 
     { type = "number", id = "gravityMultiplier", label = "Gravity scale", default = 1.0, min = 0.0, max = 3.0,
       onChange = function(v)
           local previous = state.gravityMultiplier
+          if not finiteNumber(v) or v < 0.0 or v > 3.0 then
+              ModMenu.Set("Movement", "gravityMultiplier", previous)
+              log("Gravity scale must be between 0 and 3.")
+              return
+          end
           if safeApply("Gravity", function() return Player.SetMovementMultiplier(getPawn(), "GravityScale", v) end) then state.gravityMultiplier = v
           else ModMenu.Set("Movement", "gravityMultiplier", previous) end
       end },
@@ -159,6 +177,11 @@ ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items 
     { type = "number", id = "airControl", label = "Air control", default = 0.5, min = 0.0, max = 5.0,
       onChange = function(v)
           local previous = state.airControl
+          if not finiteNumber(v) or v < 0.0 or v > 5.0 then
+              ModMenu.Set("Movement", "airControl", previous)
+              log("Air control must be between 0 and 5.")
+              return
+          end
           if safeApply("Air control", function() return Player.SetMovementValue(getPawn(), "AirControl", v) end) then
               state.airControl = v; state.airControlSet = true
           else ModMenu.Set("Movement", "airControl", previous) end
@@ -187,6 +210,11 @@ ModMenu.Register({ id = "Camera", title = "Camera", tab = "Camera", items = {
     { type = "number", id = "fov", label = "Field of View", default = 90.0, min = 50.0, max = 130.0,
       onChange = function(v)
           local previous = state.fov
+          if not finiteNumber(v) or v < 50.0 or v > 130.0 then
+              ModMenu.Set("Camera", "fov", previous)
+              log("FOV must be between 50 and 130.")
+              return
+          end
           if safeApply("FOV", function() return Player.SetFOV(getController(), v) end) then
               state.fov = v
               state.fovSet = true
@@ -216,9 +244,12 @@ ModMenu.Register({ id = "Teleport", title = "Teleport", tab = "Teleport", items 
               log(string.format("Saved position: %.1f / %.1f / %.1f", state.teleportX, state.teleportY, state.teleportZ))
           else log("Could not read position") end
       end },
-    { type = "number", id = "x", label = "X coordinate", default = 0.0, min = -1000000, max = 1000000, onChange = function(v) state.teleportX = v end },
-    { type = "number", id = "y", label = "Y coordinate", default = 0.0, min = -1000000, max = 1000000, onChange = function(v) state.teleportY = v end },
-    { type = "number", id = "z", label = "Z coordinate", default = 0.0, min = -1000000, max = 1000000, onChange = function(v) state.teleportZ = v end },
+    { type = "number", id = "x", label = "X coordinate", default = 0.0, min = -1000000, max = 1000000,
+      onChange = function(v) if finiteNumber(v) and math.abs(v) <= 1000000 then state.teleportX = v else ModMenu.Set("Teleport", "x", state.teleportX); log("Invalid X coordinate") end end },
+    { type = "number", id = "y", label = "Y coordinate", default = 0.0, min = -1000000, max = 1000000,
+      onChange = function(v) if finiteNumber(v) and math.abs(v) <= 1000000 then state.teleportY = v else ModMenu.Set("Teleport", "y", state.teleportY); log("Invalid Y coordinate") end end },
+    { type = "number", id = "z", label = "Z coordinate", default = 0.0, min = -1000000, max = 1000000,
+      onChange = function(v) if finiteNumber(v) and math.abs(v) <= 1000000 then state.teleportZ = v else ModMenu.Set("Teleport", "z", state.teleportZ); log("Invalid Z coordinate") end end },
     { type = "button", id = "teleportCoords", label = "Teleport to Coordinates", variant = "primary",
       onClick = function() safeApply("Coordinate teleport", function() return Player.Teleport(getPawn(), state.teleportX, state.teleportY, state.teleportZ) end) end },
     { type = "button", id = "teleportSaved", label = "Return to Saved Position",
@@ -354,6 +385,11 @@ ModMenu.Register({ id = "Visuals", title = "Visuals", tab = "Visuals", items = {
     { type = "number", id = "playerScale", label = "Player scale", default = 1.0, min = 0.25, max = 3.0,
       onChange = function(v)
           local previous = state.playerScale
+          if not finiteNumber(v) or v < 0.25 or v > 3.0 then
+              ModMenu.Set("Visuals", "playerScale", previous)
+              log("Player scale must be between 0.25 and 3.")
+              return
+          end
           if safeApply("Player scale", function() return Extras.SetPlayerScale(getPawn(), v) end) then state.playerScale = v
           else ModMenu.Set("Visuals", "playerScale", previous) end
       end },
