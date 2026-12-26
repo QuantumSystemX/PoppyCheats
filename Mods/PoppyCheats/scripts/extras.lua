@@ -9,7 +9,9 @@ local function actorKey(actor)
 end
 
 local function valid(obj)
-    return obj ~= nil and obj.IsValid and obj:IsValid()
+    if obj == nil then return false end
+    local ok, result = pcall(function() return obj:IsValid() end)
+    return ok and result == true
 end
 
 function M.SetPlayerHidden(pawn, hidden)
@@ -19,7 +21,7 @@ function M.SetPlayerHidden(pawn, hidden)
         if hidden then
             if visibilityOriginal[key] == nil then
                 local readOk, value = pcall(function() return pawn:IsHidden() end)
-                if not readOk then error("cannot read original visibility: " .. tostring(value)) end
+                if not readOk or value == nil then error("cannot read original visibility: " .. tostring(value)) end
                 visibilityOriginal[key] = value == true
             end
             pawn:SetActorHiddenInGame(true)
@@ -48,7 +50,7 @@ function M.SetPlayerCollision(pawn, enabled)
         else
             if collisionOriginal[key] == nil then
                 local readOk, value = pcall(function() return pawn:GetActorEnableCollision() end)
-                if not readOk then error("cannot read original collision state: " .. tostring(value)) end
+                if not readOk or value == nil then error("cannot read original collision state: " .. tostring(value)) end
                 collisionOriginal[key] = value == true
             end
             pawn:SetActorEnableCollision(false)
@@ -150,7 +152,7 @@ function M.ResetPlayerRotation(pawn)
 end
 
 function M.SetPlayerScale(pawn, scale)
-    if not valid(pawn) or type(scale) ~= "number" or scale <= 0 then return false end
+    if not valid(pawn) or type(scale) ~= "number" or scale ~= scale or scale == math.huge or scale == -math.huge or scale <= 0 then return false end
     local key = actorKey(pawn)
     local ok, err = pcall(function()
         if scaleOriginal[key] == nil then
