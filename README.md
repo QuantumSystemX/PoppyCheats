@@ -103,7 +103,7 @@ Copy this repository's Mods\PoppyCheats folder into Binaries\Win64\Mods\PoppyChe
 - No Clip can bypass puzzle triggers and may strand the player; turn it off before scripted sequences.
 - Speed, jump, gravity and air-control settings depend on the target pawn exposing the standard CharacterMovement component and properties.
 - Teleport uses Unreal world coordinates and may place the player inside geometry.
-- FOV control depends on the standard PlayerCameraManager being available.
+- FOV control uses the pawn CameraComponent when exposed; the PlayerCameraManager default is a fallback and may not override a game-controlled active camera.
 - Enemy matching intentionally remains narrow until actual actor names are confirmed.
 - GrabPack and world scans are read-only diagnostics, not unlock cheats.
 - Infinite stamina is not included because the Chapter 1 stamina implementation has not been verified.
@@ -111,7 +111,7 @@ Copy this repository's Mods\PoppyCheats folder into Binaries\Win64\Mods\PoppyChe
 
 ## Native CMake target
 
-PoppyCheatsBootstrap is a diagnostic native DLL experiment only. It is not the game integration runtime and is not required for this UE4SS Lua mod. Do not inject the bootstrap DLL as a replacement for UE4SS.
+PoppyCheatsBootstrap is a diagnostic native DLL experiment only. It is not the game integration runtime and is not required for this UE4SS Lua mod. Its DllMain performs no file I/O or thread creation under the Windows loader lock; the optional log initializer is exported separately. Do not inject the bootstrap DLL as a replacement for UE4SS.
 
 ## Project status
 
