@@ -30,9 +30,6 @@ local function movementOf(pawn)
         local componentOk, component = pcall(function() return pawn:GetComponentByClass(movementClass) end)
         if componentOk and valid(component) then return component end
     end
-    -- Compatibility fallback for game-specific wrappers that expose this native getter.
-    ok, movement = pcall(function() return pawn:GetCharacterMovement() end)
-    if ok and valid(movement) then return movement end
     return nil
 end
 
