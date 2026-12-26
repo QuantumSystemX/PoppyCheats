@@ -23,6 +23,7 @@ local function addActor(actor)
 end
 
 local function getClass(className)
+    if type(className) ~= "string" or className == "" then return nil end
     if classCache[className] ~= nil and valid(classCache[className]) then
         return classCache[className]
     end
@@ -37,20 +38,22 @@ local function getClass(className)
     return nil
 end
 
--- Register first so actors spawned while the initial snapshot is being collected are not missed.
+-- Register first so actors spawned while the initial snapshot is collected are not missed.
 if type(NotifyOnNewObject) == "function" then
     local notifyOk, notifyErr = pcall(function()
         NotifyOnNewObject("/Script/Engine.Actor", function(actor)
-            -- UE4SS object-construction callbacks are not assumed to be on the game thread.
-            pcall(function()
-                ExecuteInGameThread(function() addActor(actor) end)
-            end)
+            -- UE4SS NotifyOnNewObject callbacks run on the game thread. Avoid an
+            -- unnecessary queued closure that could be unavailable on older builds.
+            local addOk, addErr = pcall(addActor, actor)
+            if not addOk then
+                print("[PoppyCheats] Actor registry notification failed: " .. tostring(addErr) .. "\n")
+            end
         end)
     end)
     if notifyOk then notificationsAvailable = true
     else print("[PoppyCheats] Actor registry notification failed: " .. tostring(notifyErr) .. "\n") end
 else
-    print("[PoppyCheats] NotifyOnNewObject unavailable; actor registry will use its initial snapshot only.\n")
+    print("[PoppyCheats] NotifyOnNewObject unavailable; use Refresh Actor Registry to update the snapshot.\n")
 end
 
 local scanOk, initialActors = pcall(function() return FindAllOf("Actor") end)
@@ -61,7 +64,9 @@ elseif not scanOk then
 end
 
 function M.GetAll()
-    if not notificationsAvailable then M.Refresh() end
+    -- FindAllOf walks the complete global UObject array and is documented as very
+    -- slow. Never run it implicitly for every diagnostic when notifications work
+    -- or when the user has chosen the manual-refresh fallback.
     local result = {}
     for key, actor in pairs(actors) do
         if valid(actor) then
@@ -93,10 +98,14 @@ function M.Refresh()
         print("[PoppyCheats] Actor registry refresh failed: " .. tostring(current) .. "\n")
         return false
     end
-    if current then
+    if type(current) == "table" then
         for _, actor in pairs(current) do addActor(actor) end
     end
     return true
+end
+
+function M.IsLiveTrackingAvailable()
+    return notificationsAvailable
 end
 
 return M
