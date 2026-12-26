@@ -50,7 +50,7 @@ local function refreshMovement()
 end
 
 ModMenu.Init({
-    title = "PoppyCheats 0.1.12", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.13", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
     tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Expansions", "Diagnostics", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
@@ -85,36 +85,67 @@ ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items 
           end
       end },
     { type = "checkbox", id = "speedToggle", label = "Enable Custom Speed", default = false,
-      onChange = function(on) state.speedEnabled = on == true; safeApply("Speed", function() return Player.ApplySpeed(getPawn(), state.speedEnabled, state.speedMultiplier) end) end },
+      onChange = function(on)
+          local previous = state.speedEnabled
+          state.speedEnabled = on == true
+          if not safeApply("Speed", function() return Player.ApplySpeed(getPawn(), state.speedEnabled, state.speedMultiplier) end) then
+              state.speedEnabled = previous
+              ModMenu.Set("Movement", "speedToggle", previous)
+          end
+      end },
     { type = "number", id = "speedMultiplier", label = "Speed multiplier", default = 3.0, min = 0.5, max = 10.0,
-      onChange = function(v) state.speedMultiplier = v; if state.speedEnabled then safeApply("Speed", function() return Player.ApplySpeed(getPawn(), true, v) end) end end },
+      onChange = function(v)
+          local previous = state.speedMultiplier
+          state.speedMultiplier = v
+          if state.speedEnabled and not safeApply("Speed", function() return Player.ApplySpeed(getPawn(), true, v) end) then
+              state.speedMultiplier = previous; ModMenu.Set("Movement", "speedMultiplier", previous)
+          end
+      end },
     { type = "separator" },
     { type = "number", id = "jumpMultiplier", label = "Jump height multiplier", default = 1.0, min = 0.25, max = 5.0,
-      onChange = function(v) state.jumpMultiplier = v; safeApply("Jump height", function() return Player.SetMovementMultiplier(getPawn(), "JumpZVelocity", v) end) end },
+      onChange = function(v)
+          local previous = state.jumpMultiplier
+          if safeApply("Jump height", function() return Player.SetMovementMultiplier(getPawn(), "JumpZVelocity", v) end) then state.jumpMultiplier = v
+          else ModMenu.Set("Movement", "jumpMultiplier", previous) end
+      end },
     { type = "button", id = "resetJump", label = "Reset Jump Height",
       onClick = function() state.jumpMultiplier = 1.0; Player.ResetMovementValue(getPawn(), "JumpZVelocity"); ModMenu.Set("Movement", "jumpMultiplier", 1.0) end },
     { type = "number", id = "gravityMultiplier", label = "Gravity scale", default = 1.0, min = 0.0, max = 3.0,
-      onChange = function(v) state.gravityMultiplier = v; safeApply("Gravity", function() return Player.SetMovementMultiplier(getPawn(), "GravityScale", v) end) end },
+      onChange = function(v)
+          local previous = state.gravityMultiplier
+          if safeApply("Gravity", function() return Player.SetMovementMultiplier(getPawn(), "GravityScale", v) end) then state.gravityMultiplier = v
+          else ModMenu.Set("Movement", "gravityMultiplier", previous) end
+      end },
     { type = "button", id = "resetGravity", label = "Reset Gravity",
       onClick = function() state.gravityMultiplier = 1.0; Player.ResetMovementValue(getPawn(), "GravityScale"); ModMenu.Set("Movement", "gravityMultiplier", 1.0) end },
     { type = "number", id = "airControl", label = "Air control", default = 0.5, min = 0.0, max = 5.0,
-      onChange = function(v) state.airControl = v; safeApply("Air control", function() return Player.SetMovementValue(getPawn(), "AirControl", v) end) end },
+      onChange = function(v)
+          local previous = state.airControl
+          if safeApply("Air control", function() return Player.SetMovementValue(getPawn(), "AirControl", v) end) then state.airControl = v
+          else ModMenu.Set("Movement", "airControl", previous) end
+      end },
     { type = "button", id = "resetAir", label = "Reset Air Control",
       onClick = function() state.airControl = 0.5; Player.ResetMovementValue(getPawn(), "AirControl"); ModMenu.Set("Movement", "airControl", 0.5) end },
     { type = "checkbox", id = "infiniteJump", label = "Infinite / Multi Jump", default = false,
       onChange = function(on)
-          state.infiniteJump = on == true
-          if state.infiniteJump then
-              safeApply("Infinite Jump", function() return Player.SetMovementValue(getPawn(), "JumpMaxCount", 99) end)
+          local success
+          if on then
+              success = safeApply("Infinite Jump", function() return Player.SetMovementValue(getPawn(), "JumpMaxCount", 99) end)
           else
-              Player.ResetMovementValue(getPawn(), "JumpMaxCount")
+              success = safeApply("Reset Jump Count", function() return Player.ResetMovementValue(getPawn(), "JumpMaxCount") end)
           end
+          if success then state.infiniteJump = on == true
+          else ModMenu.Set("Movement", "infiniteJump", state.infiniteJump) end
       end },
 } })
 
 ModMenu.Register({ id = "Camera", title = "Camera", tab = "Camera", items = {
     { type = "number", id = "fov", label = "Field of View", default = 90.0, min = 50.0, max = 130.0,
-      onChange = function(v) state.fov = v; safeApply("FOV", function() return Player.SetFOV(getController(), v) end) end },
+      onChange = function(v)
+          local previous = state.fov
+          if safeApply("FOV", function() return Player.SetFOV(getController(), v) end) then state.fov = v
+          else ModMenu.Set("Camera", "fov", previous) end
+      end },
     { type = "button", id = "resetFov", label = "Reset FOV",
       onClick = function()
           local ok, original = pcall(function() return Player.ResetFOV(getController()) end)
@@ -244,7 +275,11 @@ ModMenu.Register({ id = "Visuals", title = "Visuals", tab = "Visuals", items = {
     { type = "number", id = "playerScale", label = "Player scale", default = 1.0, min = 0.25, max = 3.0,
       onChange = function(v) state.playerScale = v; safeApply("Player scale", function() return Extras.SetPlayerScale(getPawn(), v) end) end },
     { type = "button", id = "resetPlayerScale", label = "Reset Player Scale",
-      onClick = function() state.playerScale = 1.0; safeApply("Player scale reset", function() return Extras.SetPlayerScale(getPawn(), 1.0) end); ModMenu.Set("Visuals", "playerScale", 1.0) end },
+      onClick = function()
+          if safeApply("Player scale reset", function() return Extras.ResetPlayerScale(getPawn()) end) then
+              state.playerScale = 1.0; ModMenu.Set("Visuals", "playerScale", 1.0)
+          end
+      end },
     { type = "button", id = "restorePlayerVisuals", label = "Restore Player Visibility and Collision",
       onClick = function()
         safeApply("Restore visibility", function() return Extras.SetPlayerHidden(getPawn(), false) end)
@@ -312,7 +347,7 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
       end },
 } })
 
-ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.12", tab = "Info", items = {
+ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.13", tab = "Info", items = {
     { type = "label", label = "F4 — open / close menu" },
     { type = "label", label = "Runtime: UE4SS + ModMenu shared framework" },
     { type = "label", label = "God Mode blocks standard Unreal damage; scripted kills may bypass it." },
@@ -320,22 +355,26 @@ ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.12", tab = "Info", item
     { type = "label", label = "Offline single-player use only. Runtime behavior remains untested." },
 } })
 
-RegisterHook("/Script/Engine.PlayerController:ClientRestart", function(Context, NewPawn)
-    local pawn = NewPawn and NewPawn.get and NewPawn:get() or getPawn()
-    if pawn and pawn:IsValid() then
-        Player.SetCurrentPawn(pawn)
-        if state.godMode then Player.ApplyGodMode(pawn, true) end
-        if state.noClip then Player.ApplyNoClip(pawn, true) end
-        if state.speedEnabled then Player.ApplySpeed(pawn, true, state.speedMultiplier) end
-        if state.jumpMultiplier ~= 1.0 then Player.SetMovementMultiplier(pawn, "JumpZVelocity", state.jumpMultiplier) end
-        if state.gravityMultiplier ~= 1.0 then Player.SetMovementMultiplier(pawn, "GravityScale", state.gravityMultiplier) end
-        if state.airControl ~= 0.5 then Player.SetMovementValue(pawn, "AirControl", state.airControl) end
-        if state.infiniteJump then Player.SetMovementValue(pawn, "JumpMaxCount", 99) end
-    end
+pcall(function()
+    RegisterHook("/Script/Engine.PlayerController:ClientRestart", function(Context, NewPawn)
+        local pawn = NewPawn and NewPawn.get and NewPawn:get() or getPawn()
+        if pawn and pawn:IsValid() then
+            Player.SetCurrentPawn(pawn)
+            if state.godMode then Player.ApplyGodMode(pawn, true) end
+            if state.noClip then Player.ApplyNoClip(pawn, true) end
+            if state.speedEnabled then Player.ApplySpeed(pawn, true, state.speedMultiplier) end
+            if state.jumpMultiplier ~= 1.0 then Player.SetMovementMultiplier(pawn, "JumpZVelocity", state.jumpMultiplier) end
+            if state.gravityMultiplier ~= 1.0 then Player.SetMovementMultiplier(pawn, "GravityScale", state.gravityMultiplier) end
+            if state.airControl ~= 0.5 then Player.SetMovementValue(pawn, "AirControl", state.airControl) end
+            if state.infiniteJump then Player.SetMovementValue(pawn, "JumpMaxCount", 99) end
+        end
+    end)
 end)
-RegisterHook("/Script/Engine.Controller:Possess", function(Context, NewPawn)
-    local pawn = NewPawn and NewPawn.get and NewPawn:get() or nil
-    if pawn and pawn:IsValid() then Player.SetCurrentPawn(pawn) end
+pcall(function()
+    RegisterHook("/Script/Engine.Controller:Possess", function(Context, NewPawn)
+        local pawn = NewPawn and NewPawn.get and NewPawn:get() or nil
+        if pawn and pawn:IsValid() then Player.SetCurrentPawn(pawn) end
+    end)
 end)
 
 log("Loaded. Press F4 to open the menu.")
