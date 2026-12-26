@@ -80,7 +80,7 @@ visibility, rotation inspection and FOV with reflected properties/components.
 
 ## Verification status
 
-- Lua 5.4 syntax validation: passed in GitHub Actions for the latest dev commit before this ledger was added.
+- Lua 5.4 syntax validation: passed in GitHub Actions for the 0.1.21 source snapshot; the workflow checks every Lua script.
 - Static source review: completed for the current Lua modules.
 - UE4SS runtime load: not run here.
 - Poppy Playtime Chapter 1 gameplay tests: not run here.
