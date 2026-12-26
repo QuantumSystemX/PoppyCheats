@@ -156,7 +156,7 @@ function M.ApplySpeed(pawn, enabled, multiplier)
                 saved.flySpeed = value
             end
             local walk, fly = saved.walkSpeed * multiplier, saved.flySpeed * multiplier
-            if not finite(walk) or not finite(fly) then error("computed speed is not finite") end
+            if not finite(walk) or not finite(fly) or math.abs(walk) > 10000000 or math.abs(fly) > 10000000 then error("computed speed is outside safe engine range") end
             movement.MaxWalkSpeed = walk
             movement.MaxFlySpeed = fly
             if not finite(movement.MaxWalkSpeed) or not finite(movement.MaxFlySpeed)
@@ -242,11 +242,11 @@ function M.SetMovementMultiplier(pawn, property, multiplier)
     local ok, err = pcall(function()
         if saved[key] == nil then
             local original = target[property]
-            if type(original) ~= "number" then error("numeric property unavailable: " .. property) end
+            if not finite(original) then error("numeric property unavailable or non-finite: " .. property) end
             saved[key] = original
         end
         local desired = saved[key] * multiplier
-        if desired ~= desired or desired == math.huge or desired == -math.huge then error("computed movement value is not finite") end
+        if not finite(desired) or math.abs(desired) > 10000000 then error("computed movement value is outside safe engine range") end
         target[property] = desired
         local applied = target[property]
         if not finite(applied) or math.abs(applied - desired) > 0.001 then error("engine did not apply " .. property .. " multiplier") end
@@ -277,7 +277,8 @@ end
 
 function M.Teleport(pawn, x, y, z)
     if not valid(pawn) then pawn = currentPawn end
-    if not valid(pawn) or not finite(x) or not finite(y) or not finite(z) then return false end
+    if not valid(pawn) or not finite(x) or not finite(y) or not finite(z)
+        or math.abs(x) > 10000000 or math.abs(y) > 10000000 or math.abs(z) > 10000000 then return false end
     local ok, result = pcall(function()
         return pawn:K2_SetActorLocation({ X = x, Y = y, Z = z }, false, {}, true)
     end)
