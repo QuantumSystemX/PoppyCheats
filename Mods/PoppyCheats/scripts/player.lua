@@ -72,7 +72,6 @@ function M.ApplyNoClip(pawn, enabled)
         print("[PoppyCheats] No Clip unavailable: CharacterMovement component missing\n")
         return false
     end
-    local wasConfigured = saved.collision ~= nil or saved.mode ~= nil
     local ok, err = pcall(function()
         if enabled then
             if saved.collision == nil then
@@ -123,16 +122,18 @@ function M.ApplySpeed(pawn, enabled, multiplier)
         if enabled then
             if saved.walkSpeed == nil then
                 local value = movement.MaxWalkSpeed
-                if type(value) ~= "number" then error("MaxWalkSpeed unavailable") end
+                if not finite(value) then error("MaxWalkSpeed unavailable or non-finite") end
                 saved.walkSpeed = value
             end
             if saved.flySpeed == nil then
                 local value = movement.MaxFlySpeed
-                if type(value) ~= "number" then error("MaxFlySpeed unavailable") end
+                if not finite(value) then error("MaxFlySpeed unavailable or non-finite") end
                 saved.flySpeed = value
             end
-            movement.MaxWalkSpeed = saved.walkSpeed * multiplier
-            movement.MaxFlySpeed = saved.flySpeed * multiplier
+            local walk, fly = saved.walkSpeed * multiplier, saved.flySpeed * multiplier
+            if not finite(walk) or not finite(fly) then error("computed speed is not finite") end
+            movement.MaxWalkSpeed = walk
+            movement.MaxFlySpeed = fly
         else
             if saved.walkSpeed ~= nil then movement.MaxWalkSpeed = saved.walkSpeed end
             if saved.flySpeed ~= nil then movement.MaxFlySpeed = saved.flySpeed end
@@ -169,7 +170,7 @@ function M.SetMovementValue(pawn, property, value)
     local ok, err = pcall(function()
         if saved[key] == nil then
             local original = target[property]
-            if original == nil then error("property unavailable: " .. property) end
+            if not finite(original) then error("numeric property unavailable: " .. property) end
             saved[key] = original
         end
         target[property] = value
@@ -203,6 +204,7 @@ function M.SetMovementMultiplier(pawn, property, multiplier)
 end
 
 function M.ResetMovementValue(pawn, property)
+    if property ~= "JumpMaxCount" and property ~= "AirControl" and property ~= "JumpZVelocity" and property ~= "GravityScale" then return false end
     if not valid(pawn) then pawn = currentPawn end
     if not valid(pawn) then return false end
     local movement = movementOf(pawn)
@@ -244,7 +246,7 @@ function M.SetFOV(controller, value)
         local key = keyFor(camera)
         if originalFOV[key] == nil then
             local current = camera:GetFOVAngle()
-            if type(current) ~= "number" then error("cannot read original camera FOV") end
+            if not finite(current) or current < 1 or current > 179 then error("cannot read valid original camera FOV") end
             originalFOV[key] = current
         end
         camera:SetFOV(value)
