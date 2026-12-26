@@ -38,7 +38,7 @@ function M.ApplyNoClip(pawn, enabled)
         if enabled then
             if saved.collision == nil then
                 local collisionOk, collision = pcall(function() return pawn:GetActorEnableCollision() end)
-                saved.collision = collisionOk and collision or true
+                if collisionOk then saved.collision = collision else saved.collision = true end
             end
             if movement and saved.mode == nil then
                 local modeOk, mode = pcall(function() return movement.MovementMode end)
