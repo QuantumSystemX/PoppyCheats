@@ -265,7 +265,7 @@ function M.TeleportEnemiesToPlayer(pawn)
     local ok, playerLocation = pcall(function() return pawn:K2_GetActorLocation() end)
     if not ok or not playerLocation or not finite(playerLocation.X) or not finite(playerLocation.Y) or not finite(playerLocation.Z)
         or math.abs(playerLocation.X) > 10000000 or math.abs(playerLocation.Y) > 10000000 or math.abs(playerLocation.Z) > 10000000 then
-        print("[PoppyCheats] Enemy teleport skipped: player location is outside safe engine range\\n")
+        print("[PoppyCheats] Enemy teleport skipped: player location is outside safe engine range\n")
         return 0
     end
     local actors = collectEnemies()
