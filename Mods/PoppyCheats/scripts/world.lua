@@ -20,6 +20,12 @@ local function actorName(actor)
     return ok and tostring(value) or nil
 end
 
+local function actorKey(actor)
+    local ok, address = pcall(function() return actor:GetAddress() end)
+    if ok and address ~= nil then return tostring(address) end
+    return tostring(actor)
+end
+
 local function location(actor)
     local ok, value = pcall(function() return actor:K2_GetActorLocation() end)
     if ok and value and finite(value.X) and finite(value.Y) and finite(value.Z) then return value end
@@ -51,6 +57,10 @@ end
 
 function M.Scan(keywords, maxResults)
     keywords = keywords or {}
+    if type(keywords) ~= "table" then
+        print("[PoppyCheats] World scan aborted: keywords must be a table\\n")
+        return 0
+    end
     maxResults = boundedInteger(maxResults or 100, 100, 500)
     local actors = scanActors()
     if not actors then return 0 end
@@ -101,11 +111,11 @@ function M.ScanNearby(pawn, radius)
     local actors = scanActors()
     if not actors then return 0 end
     local found, printed, seen = 0, 0, {}
+    local pawnKey = actorKey(pawn)
     for _, actor in pairs(actors) do
-        if valid(actor) and actor ~= pawn then
-            local keyOk, address = pcall(function() return actor:GetAddress() end)
-            local key = keyOk and address ~= nil and tostring(address) or tostring(actor)
-            if not seen[key] then
+        if valid(actor) then
+            local key = actorKey(actor)
+            if key ~= pawnKey and not seen[key] then
                 seen[key] = true
                 local pos, name = location(actor), actorName(actor)
                 local d = distance(origin, pos)
@@ -137,11 +147,11 @@ function M.ScanNearest(pawn, limit)
     local actors = scanActors()
     if not actors then return 0 end
     local entries, seen = {}, {}
+    local pawnKey = actorKey(pawn)
     for _, actor in pairs(actors) do
-        if valid(actor) and actor ~= pawn then
-            local keyOk, address = pcall(function() return actor:GetAddress() end)
-            local key = keyOk and address ~= nil and tostring(address) or tostring(actor)
-            if not seen[key] then
+        if valid(actor) then
+            local key = actorKey(actor)
+            if key ~= pawnKey and not seen[key] then
                 seen[key] = true
                 local pos, name = location(actor), actorName(actor)
                 local d = distance(origin, pos)
@@ -164,6 +174,10 @@ end
 
 function M.InspectMatches(keywords, limit)
     keywords = keywords or {}
+    if type(keywords) ~= "table" then
+        print("[PoppyCheats] World inspect aborted: keywords must be a table\\n")
+        return 0
+    end
     limit = boundedInteger(limit, 40, 100)
     local actors = scanActors()
     if not actors then return 0 end
