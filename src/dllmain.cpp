@@ -89,7 +89,7 @@ extern "C" __declspec(dllexport) void PoppyCheatsBootstrap_Initialize() noexcept
 {
     try
     {
-        WriteLog(L"PoppyCheatsBootstrap 0.1.21 initialized.");
+        WriteLog(L"PoppyCheatsBootstrap 0.1.22 initialized.");
         WriteLog(L"Bootstrap diagnostic only: the UE4SS Lua mod is the actual game integration.");
     }
     catch (...)
