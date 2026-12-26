@@ -36,7 +36,7 @@ end
 local function scanActors()
     local ok, actors = pcall(function() return FindAllOf("Actor") end)
     if not ok or type(actors) ~= "table" then
-        print("[PoppyCheats] Actor enumeration unavailable\\n")
+        print("[PoppyCheats] Actor enumeration unavailable\n")
         return nil
     end
     return actors
@@ -67,9 +67,9 @@ function M.Scan(keywords, maxResults)
                     if printed < maxResults then
                         local pos = location(actor)
                         if pos then
-                            print(string.format("[PoppyCheats] World match: %s | X %.1f Y %.1f Z %.1f\\n", name, pos.X, pos.Y, pos.Z))
+                            print(string.format("[PoppyCheats] World match: %s | X %.1f Y %.1f Z %.1f\n", name, pos.X, pos.Y, pos.Z))
                         else
-                            print("[PoppyCheats] World match: " .. name .. " | location unavailable\\n")
+                            print("[PoppyCheats] World match: " .. name .. " | location unavailable\n")
                         end
                         printed = printed + 1
                     end
@@ -77,24 +77,24 @@ function M.Scan(keywords, maxResults)
             end
         end
     end
-    print(string.format("[PoppyCheats] World scan complete: %d matches (%d listed)\\n", found, printed))
+    print(string.format("[PoppyCheats] World scan complete: %d matches (%d listed)\n", found, printed))
     return found
 end
 
 function M.ScanNearby(pawn, radius)
     if not valid(pawn) then
-        print("[PoppyCheats] Nearby scan: player pawn unavailable\\n")
+        print("[PoppyCheats] Nearby scan: player pawn unavailable\n")
         return 0
     end
     radius = tonumber(radius) or 1500.0
     if not finite(radius) or radius <= 0 then
-        print("[PoppyCheats] Nearby scan: radius must be a finite positive number\\n")
+        print("[PoppyCheats] Nearby scan: radius must be a finite positive number\n")
         return 0
     end
     radius = math.min(radius, 1000000)
     local origin = location(pawn)
     if not origin then
-        print("[PoppyCheats] Nearby scan: player location unavailable\\n")
+        print("[PoppyCheats] Nearby scan: player location unavailable\n")
         return 0
     end
     local actors = scanActors()
@@ -111,25 +111,25 @@ function M.ScanNearby(pawn, radius)
                 if d and d <= radius and name then
                     found = found + 1
                     if printed < 100 then
-                        print(string.format("[PoppyCheats] Nearby %.1f units: %s\\n", d, name))
+                        print(string.format("[PoppyCheats] Nearby %.1f units: %s\n", d, name))
                         printed = printed + 1
                     end
                 end
             end
         end
     end
-    print(string.format("[PoppyCheats] Nearby scan complete: %d actors within %.1f units (%d listed)\\n", found, radius, printed))
+    print(string.format("[PoppyCheats] Nearby scan complete: %d actors within %.1f units (%d listed)\n", found, radius, printed))
     return found
 end
 
 function M.ScanNearest(pawn, limit)
     if not valid(pawn) then
-        print("[PoppyCheats] Nearest scan: player pawn unavailable\\n")
+        print("[PoppyCheats] Nearest scan: player pawn unavailable\n")
         return 0
     end
     local origin = location(pawn)
     if not origin then
-        print("[PoppyCheats] Nearest scan: player location unavailable\\n")
+        print("[PoppyCheats] Nearest scan: player location unavailable\n")
         return 0
     end
     limit = boundedInteger(limit, 20, 100)
@@ -154,10 +154,10 @@ function M.ScanNearest(pawn, limit)
     local shown = math.min(limit, #entries)
     for i = 1, shown do
         local item = entries[i]
-        print(string.format("[PoppyCheats] #%d %.1f units: %s | %.1f %.1f %.1f\\n",
+        print(string.format("[PoppyCheats] #%d %.1f units: %s | %.1f %.1f %.1f\n",
             i, item.distance, item.name, item.pos.X, item.pos.Y, item.pos.Z))
     end
-    print(string.format("[PoppyCheats] Nearest scan complete: listed %d of %d unique actors\\n", shown, #entries))
+    print(string.format("[PoppyCheats] Nearest scan complete: listed %d of %d unique actors\n", shown, #entries))
     return shown
 end
 
@@ -188,7 +188,7 @@ function M.InspectMatches(keywords, limit)
                     local hiddenOk, hidden = pcall(function() return actor:IsHidden() end)
                     local classOk, className = pcall(function() return actor:GetClass():GetFullName() end)
                     local positionText = pos and string.format("X %.1f Y %.1f Z %.1f", pos.X, pos.Y, pos.Z) or "unavailable"
-                    print(string.format("[PoppyCheats] Inspect #%d: %s | class=%s | %s | collision=%s | hidden=%s\\n",
+                    print(string.format("[PoppyCheats] Inspect #%d: %s | class=%s | %s | collision=%s | hidden=%s\n",
                         inspected, name, classOk and tostring(className) or "unknown", positionText,
                         collisionOk and tostring(collision) or "unknown",
                         hiddenOk and tostring(hidden) or "unknown"))
@@ -196,7 +196,7 @@ function M.InspectMatches(keywords, limit)
             end
         end
     end
-    print(string.format("[PoppyCheats] World inspect complete: %d unique objects\\n", inspected))
+    print(string.format("[PoppyCheats] World inspect complete: %d unique objects\n", inspected))
     return inspected
 end
 
