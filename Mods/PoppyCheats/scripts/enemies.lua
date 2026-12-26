@@ -359,9 +359,14 @@ end
 
 local function applyActiveEnemyFlags(actor)
     if not isEnemy(actor) then return end
-    if enabled then setActor(actor, true) end
-    if hidden then M.SetHiddenActor(actor, true) end
-    if frozen then M.SetFrozenActor(actor, true) end
+    local failures = {}
+    if enabled and not setActor(actor, true) then failures[#failures + 1] = "collision" end
+    if hidden and not M.SetHiddenActor(actor, true) then failures[#failures + 1] = "visibility" end
+    if frozen and not M.SetFrozenActor(actor, true) then failures[#failures + 1] = "tick" end
+    if #failures > 0 then
+        print("[PoppyCheats] Could not apply active flags to " .. fullName(actor)
+            .. ": " .. table.concat(failures, ", ") .. "\n")
+    end
 end
 
 if type(NotifyOnNewObject) == "function" then
