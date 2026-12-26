@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(PoppyCheats VERSION 0.1.0 LANGUAGES CXX)
+project(PoppyCheats VERSION 0.1.1 LANGUAGES CXX)
 
 if(NOT WIN32)
     message(FATAL_ERROR "PoppyCheats currently supports Windows only.")
@@ -10,13 +10,13 @@ if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "PoppyCheats must be built for 64-bit Windows.")
 endif()
 
-add_library(PoppyCheats SHARED
+add_library(PoppyCheatsBootstrap SHARED
     src/dllmain.cpp
 )
 
-target_compile_features(PoppyCheats PRIVATE cxx_std_20)
+target_compile_features(PoppyCheatsBootstrap PRIVATE cxx_std_20)
 
-target_compile_definitions(PoppyCheats PRIVATE
+target_compile_definitions(PoppyCheatsBootstrap PRIVATE
     WIN32_LEAN_AND_MEAN
     NOMINMAX
     UNICODE
@@ -24,7 +24,7 @@ target_compile_definitions(PoppyCheats PRIVATE
 )
 
 if(MSVC)
-    target_compile_options(PoppyCheats PRIVATE
+    target_compile_options(PoppyCheatsBootstrap PRIVATE
         /W4
         /permissive-
         /EHsc
@@ -32,7 +32,7 @@ if(MSVC)
     )
 endif()
 
-set_target_properties(PoppyCheats PROPERTIES
-    OUTPUT_NAME "PoppyCheats"
+set_target_properties(PoppyCheatsBootstrap PROPERTIES
+    OUTPUT_NAME "PoppyCheatsBootstrap"
     CXX_EXTENSIONS OFF
 )
