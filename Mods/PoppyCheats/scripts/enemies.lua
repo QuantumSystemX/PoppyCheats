@@ -170,6 +170,7 @@ function M.Scan()
 end
 
 function M.SetPacified(value)
+    if type(value) ~= "boolean" then return false end
     local requested = value == true
     if requested then
         local previous = enabled
@@ -223,6 +224,7 @@ function M.SetPacified(value)
 end
 
 function M.SetAllHidden(value)
+    if type(value) ~= "boolean" then return false end
     if value ~= true then
         local snapshot = {}
         for key, saved in pairs(visibilitySaved) do snapshot[#snapshot + 1] = { key = key, actor = saved.actor } end
@@ -269,6 +271,7 @@ function M.SetAllHidden(value)
 end
 
 function M.SetAllFrozen(value)
+    if type(value) ~= "boolean" then return false end
     if value ~= true then
         local snapshot = {}
         for key, saved in pairs(tickSaved) do snapshot[#snapshot + 1] = { key = key, actor = saved.actor } end
@@ -365,6 +368,8 @@ if type(NotifyOnNewObject) == "function" then
     local ok, err = pcall(function()
         -- Listen for all AActor subclasses; enemy implementations are not guaranteed to be Pawns.
         NotifyOnNewObject("/Script/Engine.Actor", function(actor)
+            -- Filter synchronously before scheduling work: ordinary actors can spawn frequently.
+            if not isEnemy(actor) then return end
             local queueOk, queueErr = pcall(function()
                 ExecuteInGameThread(function()
                     local applyOk, applyErr = pcall(applyActiveEnemyFlags, actor)
@@ -373,7 +378,7 @@ if type(NotifyOnNewObject) == "function" then
                     end
                 end)
             end)
-            if not queueOk then print("[PoppyCheats] Could not queue new actor check: " .. tostring(queueErr) .. "\n") end
+            if not queueOk then print("[PoppyCheats] Could not queue new enemy state: " .. tostring(queueErr) .. "\n") end
         end)
     end)
     if not ok then print("[PoppyCheats] Actor spawn notification unavailable: " .. tostring(err) .. "\n") end
