@@ -54,11 +54,13 @@ function M.ApplyNoClip(pawn, enabled)
         if enabled then
             if saved.collision == nil then
                 local collisionOk, collision = pcall(function() return pawn:GetActorEnableCollision() end)
-                if collisionOk then saved.collision = collision else saved.collision = true end
+                if not collisionOk then error("cannot read original collision state: " .. tostring(collision)) end
+                saved.collision = collision == true
             end
             if movement and saved.mode == nil then
                 local modeOk, mode = pcall(function() return movement.MovementMode end)
-                if modeOk then saved.mode = mode end
+                if not modeOk then error("cannot read original movement mode: " .. tostring(mode)) end
+                saved.mode = mode
             end
             pawn:SetActorEnableCollision(false)
             if movement then movement:SetMovementMode(5) end
