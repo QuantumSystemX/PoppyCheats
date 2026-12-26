@@ -19,7 +19,7 @@ local function fullName(obj)
     return ok and name or ""
 end
 local function isValid(obj)
-    if not obj or not obj.IsValid then return false end
+    if obj == nil then return false end
     local ok, result = pcall(function() return obj:IsValid() end)
     return ok and result == true
 end
