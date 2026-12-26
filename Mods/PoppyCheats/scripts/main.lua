@@ -22,7 +22,7 @@ local function getPawn()
     local controller = getController()
     if controller then
         local ok, pawn = pcall(function() return controller.Pawn end)
-        if ok and pawn and pawn:IsValid() then return pawn end
+        if ok and pawn and pawn:IsValid() then Player.SetCurrentPawn(pawn); return pawn end
     end
     return Player.GetCurrentPawn()
 end
@@ -50,7 +50,7 @@ local function refreshMovement()
 end
 
 ModMenu.Init({
-    title = "PoppyCheats 0.1.11", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.12", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
     tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Expansions", "Diagnostics", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
@@ -312,7 +312,7 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
       end },
 } })
 
-ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.11", tab = "Info", items = {
+ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.12", tab = "Info", items = {
     { type = "label", label = "F4 — open / close menu" },
     { type = "label", label = "Runtime: UE4SS + ModMenu shared framework" },
     { type = "label", label = "God Mode blocks standard Unreal damage; scripted kills may bypass it." },
@@ -338,5 +338,4 @@ RegisterHook("/Script/Engine.Controller:Possess", function(Context, NewPawn)
     if pawn and pawn:IsValid() then Player.SetCurrentPawn(pawn) end
 end)
 
-Player.InstallDamageHooks()
 log("Loaded. Press F4 to open the menu.")
