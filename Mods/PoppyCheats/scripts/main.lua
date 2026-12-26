@@ -590,10 +590,22 @@ local function registerClientRestartHook()
 end
 
 registerClientRestartHook()
-if not clientRestartHooked and type(NotifyOnNewObject) == "function" then
+if not clientRestartHooked and type(NotifyOnNewObject) == "function" and type(ExecuteInGameThread) == "function" then
+    local retryQueued = false
     local notifyOk, notifyErr = pcall(function()
         NotifyOnNewObject("/Script/Engine.PlayerController", function()
-            if registerClientRestartHook() then return true end
+            if clientRestartHooked or retryQueued then return end
+            retryQueued = true
+            local queueOk, queueErr = pcall(function()
+                ExecuteInGameThread(function()
+                    retryQueued = false
+                    registerClientRestartHook()
+                end)
+            end)
+            if not queueOk then
+                retryQueued = false
+                log("Could not queue ClientRestart hook retry: " .. tostring(queueErr))
+            end
         end)
     end)
     if not notifyOk then log("ClientRestart hook retry notification failed: " .. tostring(notifyErr)) end
