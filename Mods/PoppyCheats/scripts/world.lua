@@ -58,7 +58,7 @@ end
 function M.Scan(keywords, maxResults)
     keywords = keywords or {}
     if type(keywords) ~= "table" then
-        print("[PoppyCheats] World scan aborted: keywords must be a table\\n")
+        print("[PoppyCheats] World scan aborted: keywords must be a table\n")
         return 0
     end
     maxResults = boundedInteger(maxResults or 100, 100, 500)
@@ -175,7 +175,7 @@ end
 function M.InspectMatches(keywords, limit)
     keywords = keywords or {}
     if type(keywords) ~= "table" then
-        print("[PoppyCheats] World inspect aborted: keywords must be a table\\n")
+        print("[PoppyCheats] World inspect aborted: keywords must be a table\n")
         return 0
     end
     limit = boundedInteger(limit, 40, 100)
