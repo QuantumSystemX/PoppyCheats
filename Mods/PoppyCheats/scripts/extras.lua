@@ -86,8 +86,13 @@ end
 function M.ScanActors(keywords, classes)
     local matches, total, seen = 0, 0, {}
     local classList = classes or { "Actor", "Pawn", "Character" }
+    -- FindAllOf("Actor") already includes Pawn and Character subclasses.
+    local includesActor = false
+    for _, className in ipairs(classList) do if className == "Actor" then includesActor = true; break end end
+    if includesActor then classList = { "Actor" } end
     for _, className in ipairs(classList) do
         local ok, actors = pcall(function() return FindAllOf(className) end)
+        if not ok then print("[PoppyCheats] Actor scan failed for class " .. tostring(className) .. "\n") end
         if ok and actors then
             for _, actor in pairs(actors) do
                 if valid(actor) then
