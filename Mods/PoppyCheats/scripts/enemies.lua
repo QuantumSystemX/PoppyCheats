@@ -258,7 +258,10 @@ function M.SetAllFrozen(value)
 end
 
 function M.TeleportEnemiesToPlayer(pawn)
-    if not valid(pawn) then return 0 end
+    if not valid(pawn) then
+        print("[PoppyCheats] Enemy teleport skipped: player pawn unavailable\\n")
+        return 0
+    end
     local ok, playerLocation = pcall(function() return pawn:K2_GetActorLocation() end)
     if not ok or not playerLocation or not finite(playerLocation.X) or not finite(playerLocation.Y) or not finite(playerLocation.Z) then return 0 end
     local actors = collectEnemies()
