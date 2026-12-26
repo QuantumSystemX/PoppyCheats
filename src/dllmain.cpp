@@ -79,23 +79,26 @@ namespace
         CloseHandle(file);
     }
 
-    DWORD WINAPI BootstrapThread(void*)
+}
+
+extern "C" __declspec(dllexport) void PoppyCheatsBootstrap_Initialize() noexcept
+{
+    try
     {
         WriteLog(L"PoppyCheatsBootstrap 0.1.21 initialized.");
         WriteLog(L"Bootstrap diagnostic only: the UE4SS Lua mod is the actual game integration.");
-        return 0;
+    }
+    catch (...)
+    {
+        OutputDebugStringW(L"PoppyCheatsBootstrap initialization failed.\\n");
     }
 }
 
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID)
 {
     if (reason == DLL_PROCESS_ATTACH)
-    {
         DisableThreadLibraryCalls(module);
-        HANDLE thread = CreateThread(nullptr, 0, BootstrapThread, nullptr, 0, nullptr);
-        if (thread)
-            CloseHandle(thread);
-    }
 
+    // Keep DllMain loader-lock safe: no thread creation, file I/O, or heap-heavy work here.
     return TRUE;
 }
