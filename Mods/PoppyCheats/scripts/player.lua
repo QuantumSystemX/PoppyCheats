@@ -281,8 +281,10 @@ end
 
 local originalFOV = {}
 
-local function fovTarget(controller)
-    local pawnOk, pawn = pcall(function() return controller.Pawn end)
+local function fovTarget(controller, pawnOverride)
+    local pawn = pawnOverride
+    local pawnOk = true
+    if not valid(pawn) then pawnOk, pawn = pcall(function() return controller.Pawn end) end
     if pawnOk and valid(pawn) then
         local classOk, cameraClass = pcall(function() return StaticFindObject("/Script/Engine.CameraComponent") end)
         if classOk and valid(cameraClass) then
@@ -307,10 +309,10 @@ local function fovTarget(controller)
     return nil, nil
 end
 
-function M.SetFOV(controller, value)
+function M.SetFOV(controller, value, pawnOverride)
     if not valid(controller) or not finite(value) or value < 1 or value > 179 then return false end
     local ok, err = pcall(function()
-        local target, property = fovTarget(controller)
+        local target, property = fovTarget(controller, pawnOverride)
         if not valid(target) or not property then error("no reflected CameraComponent.FieldOfView or PlayerCameraManager.DefaultFOV") end
         local key = keyFor(controller)
         local saved = originalFOV[key]
