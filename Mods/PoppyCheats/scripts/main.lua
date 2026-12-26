@@ -3,12 +3,13 @@ local UEHelpers = require("UEHelpers")
 local Player = require("player")
 local Enemies = require("enemies")
 local Extras = require("extras")
+local World = require("world")
 
 local state = {
     godMode = false, noClip = false, speedEnabled = false, speedMultiplier = 3.0,
     jumpMultiplier = 1.0, gravityMultiplier = 1.0, airControl = 0.5, infiniteJump = false,
     fov = 90.0, noMonsters = false, savedLocation = nil,
-    teleportX = 0.0, teleportY = 0.0, teleportZ = 0.0,
+    teleportX = 0.0, teleportY = 0.0, teleportZ = 0.0, playerScale = 1.0,
 }
 local function log(message) print("[PoppyCheats] " .. tostring(message) .. "\n") end
 local function getController()
@@ -44,7 +45,7 @@ local function refreshMovement()
 end
 
 ModMenu.Init({
-    title = "PoppyCheats 0.1.5", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.6", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
     tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Diagnostics", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
@@ -56,6 +57,10 @@ ModMenu.Register({ id = "Player", title = "Player", tab = "Player", items = {
     { type = "button", id = "applyGod", label = "Reapply God Mode",
       onClick = function() safeApply("God Mode", function() return Player.ApplyGodMode(getPawn(), state.godMode) end) end },
     { type = "separator" },
+    { type = "button", id = "stopMomentum", label = "Stop All Momentum",
+      onClick = function() safeApply("Stop momentum", function() return Extras.StopPlayerVelocity(getPawn()) end) end },
+    { type = "button", id = "levelRotation", label = "Level Player Rotation",
+      onClick = function() safeApply("Level rotation", function() return Extras.ResetPlayerRotation(getPawn()) end) end },
     { type = "label", label = "Player reference follows the currently possessed pawn." },
     { type = "button", id = "refreshPawn", label = "Refresh Player Reference",
       onClick = function() local pawn = getPawn(); if pawn then Player.SetCurrentPawn(pawn); log("Player reference refreshed") else log("Player pawn not found") end end },
@@ -123,7 +128,7 @@ ModMenu.Register({ id = "Enemies", title = "Enemies", tab = "Enemies", items = {
     { type = "checkbox", id = "pacify", label = "Pacify Huggy Wuggy", default = false,
       onChange = function(on) setToggle("noMonsters", on, function(v) Enemies.SetPacified(v) end) end },
     { type = "button", id = "scanEnemies", label = "Scan Enemy Actors", onClick = function() Enemies.Scan() end },
-    { type: "checkbox", id: "hideEnemies", label: "Hide Huggy / Wuggy", default = false,
+    { type = "checkbox", id = "hideEnemies", label: "Hide Huggy / Wuggy", default = false,
       onChange = function(on) safeApply("Enemy visibility", function() return Enemies.SetAllHidden(on) end) end },
     { type: "checkbox", id: "freezeEnemies", label: "Freeze Huggy / Wuggy AI Actors", default = false,
       onChange = function(on) safeApply("Enemy freeze", function() return Enemies.SetAllFrozen(on) end) end },
@@ -152,7 +157,19 @@ ModMenu.Register({ id = "GrabPack", title = "GrabPack", tab = "GrabPack", items 
 } })
 
 ModMenu.Register({ id = "World", title = "World", tab = "World", items = {
-    { type = "label", label = "World controls will be added after mapping the game's actor and puzzle classes." },
+    { type = "button", id = "scanDoors", label = "Find Doors and Levers",
+      onClick = function() World.Scan({ "door", "lever", "switch", "button" }) end },
+    { type = "button", id = "scanItems", label = "Find Keys and Collectibles",
+      onClick = function() World.Scan({ "key", "collect", "item", "battery", "tape" }) end },
+    { type = "button", id = "scanCheckpoints", label = "Find Checkpoints and Save Actors",
+      onClick = function() World.Scan({ "checkpoint", "save", "respawn", "spawn" }) end },
+    { type = "button", id = "scanInteractables", label = "Find Interactable Actors",
+      onClick = function() World.Scan({ "interact", "usable", "pickup", "puzzle" }) end },
+    { type = "button", id = "scanCameras", label = "Find Cameras and Audio Actors",
+      onClick = function() World.Scan({ "camera", "audio", "sound", "sequence" }) end },
+    { type = "button", id = "scanNearby", label = "List Actors Near Player",
+      onClick = function() World.ScanNearby(getPawn(), 1500.0) end },
+    { type = "label", label = "All world searches are read-only name scans; they do not activate or bypass puzzles." },
     { type = "button", id = "worldScan", label = "Count World Actors",
       onClick = function()
           local ok, actors = pcall(function() return FindAllOf("Actor") end)
@@ -168,6 +185,16 @@ ModMenu.Register({ id = "Visuals", title = "Visuals", tab = "Visuals", items = {
       onChange = function(on) safeApply("Invisible Player", function() return Extras.SetPlayerHidden(getPawn(), on) end) end },
     { type = "checkbox", id = "playerCollision", label = "Disable Player Collision", default = false,
       onChange = function(on) safeApply("Player Collision", function() return Extras.SetPlayerCollision(getPawn(), not on) end) end },
+    { type = "number", id = "playerScale", label = "Player scale", default = 1.0, min = 0.25, max = 3.0,
+      onChange = function(v) state.playerScale = v; safeApply("Player scale", function() return Extras.SetPlayerScale(getPawn(), v) end) end },
+    { type = "button", id = "resetPlayerScale", label = "Reset Player Scale",
+      onClick = function() state.playerScale = 1.0; safeApply("Player scale reset", function() return Extras.SetPlayerScale(getPawn(), 1.0) end); ModMenu.Set("Visuals", "playerScale", 1.0) end },
+    { type = "button", id = "restorePlayerVisuals", label = "Restore Player Visibility and Collision",
+      onClick = function()
+        safeApply("Restore visibility", function() return Extras.SetPlayerHidden(getPawn(), false) end)
+        safeApply("Restore collision", function() return Extras.SetPlayerCollision(getPawn(), true) end)
+        ModMenu.Set("Visuals", "hidePlayer", false); ModMenu.Set("Visuals", "playerCollision", false)
+      end },
     { type = "label", label = "Visibility changes affect the player pawn only. Restore both toggles before cutscenes." },
 } })
 
@@ -218,7 +245,7 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
       end },
 } })
 
-ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.5", tab = "Info", items = {
+ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.6", tab = "Info", items = {
     { type = "label", label = "F4 — open / close menu" },
     { type = "label", label = "Runtime: UE4SS + ModMenu shared framework" },
     { type = "label", label = "God Mode blocks standard Unreal damage; scripted kills may bypass it." },
