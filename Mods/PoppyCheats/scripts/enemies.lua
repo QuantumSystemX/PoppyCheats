@@ -98,7 +98,7 @@ function M.SetHiddenActor(actor, value)
         if visibilitySaved[key] == nil then
             local ok, original = pcall(function() return actor.bHidden end)
             if not ok or original == nil then return false end
-            visibilitySaved[key] = original == true
+            visibilitySaved[key] = { actor = actor, hidden = original == true }
         end
         local ok = pcall(function()
             actor:SetActorHiddenInGame(true)
@@ -106,11 +106,11 @@ function M.SetHiddenActor(actor, value)
         end)
         return ok
     end
-    local original = visibilitySaved[key]
-    if original == nil then return true end
+    local saved = visibilitySaved[key]
+    if saved == nil then return true end
     local ok = pcall(function()
-        actor:SetActorHiddenInGame(original)
-        if actor.bHidden ~= original then error("visibility state did not restore") end
+        actor:SetActorHiddenInGame(saved.hidden)
+        if actor.bHidden ~= saved.hidden then error("visibility state did not restore") end
     end)
     if ok then visibilitySaved[key] = nil end
     return ok
@@ -123,18 +123,18 @@ function M.SetFrozenActor(actor, value)
         if tickSaved[key] == nil then
             local ok, original = pcall(function() return actor:IsActorTickEnabled() end)
             if not ok or original == nil then return false end
-            tickSaved[key] = original == true
+            tickSaved[key] = { actor = actor, tick = original == true }
         end
         return pcall(function()
             actor:SetActorTickEnabled(false)
             if actor:IsActorTickEnabled() ~= false then error("tick disable did not apply") end
         end)
     end
-    local original = tickSaved[key]
-    if original == nil then return true end
+    local saved = tickSaved[key]
+    if saved == nil then return true end
     local ok = pcall(function()
-        actor:SetActorTickEnabled(original)
-        if actor:IsActorTickEnabled() ~= original then error("tick state did not restore") end
+        actor:SetActorTickEnabled(saved.tick)
+        if actor:IsActorTickEnabled() ~= saved.tick then error("tick state did not restore") end
     end)
     if ok then tickSaved[key] = nil end
     return ok
@@ -206,13 +206,25 @@ end
 
 function M.SetAllHidden(value)
     local requested, previous = value == true, hidden
+    if not requested then
+        local success = true
+        for key, saved in pairs(visibilitySaved) do
+            if not valid(saved.actor) then
+                visibilitySaved[key] = nil
+            elseif not M.SetHiddenActor(saved.actor, false) then
+                success = false
+            end
+        end
+        if success then hidden = false else hidden = true end
+        return success
+    end
     local actors = collectEnemies()
     if #actors == 0 then return false end
     local success = true
     for _, actor in ipairs(actors) do
-        if not M.SetHiddenActor(actor, requested) then success = false end
+        if not M.SetHiddenActor(actor, true) then success = false end
     end
-    if success then hidden = requested
+    if success then hidden = true
     else
         for _, actor in ipairs(actors) do M.SetHiddenActor(actor, previous) end
     end
@@ -221,13 +233,25 @@ end
 
 function M.SetAllFrozen(value)
     local requested, previous = value == true, frozen
+    if not requested then
+        local success = true
+        for key, saved in pairs(tickSaved) do
+            if not valid(saved.actor) then
+                tickSaved[key] = nil
+            elseif not M.SetFrozenActor(saved.actor, false) then
+                success = false
+            end
+        end
+        if success then frozen = false else frozen = true end
+        return success
+    end
     local actors = collectEnemies()
     if #actors == 0 then return false end
     local success = true
     for _, actor in ipairs(actors) do
-        if not M.SetFrozenActor(actor, requested) then success = false end
+        if not M.SetFrozenActor(actor, true) then success = false end
     end
-    if success then frozen = requested
+    if success then frozen = true
     else
         for _, actor in ipairs(actors) do M.SetFrozenActor(actor, previous) end
     end
