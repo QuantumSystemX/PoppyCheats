@@ -379,24 +379,13 @@ local function applyActiveEnemyFlags(actor)
     end
 end
 
-if type(NotifyOnNewObject) == "function" then
+if type(Registry.OnNewActor) == "function" then
     local ok, err = pcall(function()
-        -- Listen for all AActor subclasses; enemy implementations are not guaranteed to be Pawns.
-        NotifyOnNewObject("/Script/Engine.Actor", function(actor)
-            -- NotifyOnNewObject callback thread is not assumed to be the game thread.
-            -- Perform name/validity checks and all UObject writes only in the queued callback.
-            local queueOk, queueErr = pcall(function()
-                ExecuteInGameThread(function()
-                    local applyOk, applyErr = pcall(applyActiveEnemyFlags, actor)
-                    if not applyOk then
-                        print("[PoppyCheats] New enemy state application failed: " .. tostring(applyErr) .. "\n")
-                    end
-                end)
-            end)
-            if not queueOk then print("[PoppyCheats] Could not queue new enemy state: " .. tostring(queueErr) .. "\n") end
-        end)
+        Registry.OnNewActor(applyActiveEnemyFlags)
     end)
-    if not ok then print("[PoppyCheats] Actor spawn notification unavailable: " .. tostring(err) .. "\n") end
+    if not ok then print("[PoppyCheats] Actor spawn listener unavailable: " .. tostring(err) .. "\n") end
+else
+    print("[PoppyCheats] Actor spawn listener unavailable; use enemy scan after actors spawn.\n")
 end
 
 return M
