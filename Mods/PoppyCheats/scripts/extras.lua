@@ -142,10 +142,18 @@ function M.InspectPawn(pawn)
     read("Collision", function() return pawn:GetActorEnableCollision() end)
     read("Can be damaged", function()
         local value = pawn.bCanBeDamaged
-        if value == nil then return pawn:CanBeDamaged() end
+        if value == nil then return "property unavailable" end
         return value
     end)
-    read("Movement component", function() return pawn:GetCharacterMovement():GetFullName() end)
+    read("Movement component", function()
+        local movement = pawn.CharacterMovement
+        if not valid(movement) then
+            local class = StaticFindObject("/Script/Engine.CharacterMovementComponent")
+            if valid(class) then movement = pawn:GetComponentByClass(class) end
+        end
+        if not valid(movement) then error("CharacterMovement component unavailable through reflection") end
+        return movement:GetFullName()
+    end)
     return true
 end
 
