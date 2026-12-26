@@ -51,7 +51,7 @@ local function refreshMovement()
 end
 
 ModMenu.Init({
-    title = "PoppyCheats 0.1.15", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.16", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
     tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Expansions", "Diagnostics", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
@@ -265,15 +265,20 @@ ModMenu.Register({ id = "Visuals", title = "Visuals", tab = "Visuals", items = {
       onChange = function(on) setToggle("playerHidden", on, function(v) return Extras.SetPlayerHidden(getPawn(), v) end, "Visuals", "hidePlayer") end },
     { type = "checkbox", id = "playerCollision", label = "Disable Player Collision", default = false,
       onChange = function(on)
+          local previous = state.playerCollisionDisabled
           if on and state.noClip then
-              safeApply("Disable No Clip before collision override", function() return Player.ApplyNoClip(getPawn(), false) end)
+              if not safeApply("Disable No Clip before collision override", function() return Player.ApplyNoClip(getPawn(), false) end) then
+                  ModMenu.Set("Visuals", "playerCollision", previous)
+                  return
+              end
               state.noClip = false
               ModMenu.Set("Movement", "noclip", false)
           end
-          state.playerCollisionDisabled = on == true
-          if not safeApply("Player Collision", function() return Extras.SetPlayerCollision(getPawn(), not on) end) then
-              state.playerCollisionDisabled = not state.playerCollisionDisabled
-              ModMenu.Set("Visuals", "playerCollision", state.playerCollisionDisabled)
+          if safeApply("Player Collision", function() return Extras.SetPlayerCollision(getPawn(), not on) end) then
+              state.playerCollisionDisabled = on == true
+          else
+              state.playerCollisionDisabled = previous
+              ModMenu.Set("Visuals", "playerCollision", previous)
           end
       end },
     { type = "number", id = "playerScale", label = "Player scale", default = 1.0, min = 0.25, max = 3.0,
@@ -352,7 +357,7 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
       end },
 } })
 
-ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.15", tab = "Info", items = {
+ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.16", tab = "Info", items = {
     { type = "label", label = "F4 — open / close menu" },
     { type = "label", label = "Runtime: UE4SS + ModMenu shared framework" },
     { type = "label", label = "God Mode blocks standard Unreal damage; scripted kills may bypass it." },
