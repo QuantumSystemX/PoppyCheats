@@ -347,7 +347,17 @@ function M.TeleportEnemiesToPlayer(pawn)
                     and math.abs(actual.Z - target.Z) <= 1.0
             end
             if not success and valid(actor) then
-                pcall(function() actor:K2_SetActorLocation(original, false, {}, true) end)
+                local rollbackOk = pcall(function()
+                    local restored = actor:K2_SetActorLocation(original, false, {}, true)
+                    if restored ~= true then error("enemy teleport rollback setter failed") end
+                    local actual = actor:K2_GetActorLocation()
+                    if not actual or not finite(actual.X) or not finite(actual.Y) or not finite(actual.Z)
+                        or math.abs(actual.X - original.X) > 1.0 or math.abs(actual.Y - original.Y) > 1.0
+                        or math.abs(actual.Z - original.Z) > 1.0 then error("enemy teleport rollback was not confirmed") end
+                end)
+                if not rollbackOk then
+                    print("[PoppyCheats] Enemy teleport rollback failed for " .. fullName(actor) .. "\n")
+                end
             end
         end
         if success then moved = moved + 1 else failed = failed + 1 end
