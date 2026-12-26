@@ -80,12 +80,12 @@ check(#queue == 1, "initial snapshot is queued rather than executed during requi
 local listenerCalls = {}
 check(Registry.OnNewActor(function(actor) listenerCalls[#listenerCalls + 1] = actor end) == true,
     "new actor listener registers")
-check(#queue == 2, "listener replay is queued separately")
+check(#queue == 1, "no replay is queued when the actor cache is empty")
 
 local first = makeActor("First")
 allActors = { first }
 actorCallback(first)
-check(#queue == 3, "new object callback only queues game-thread work")
+check(#queue == 2, "new object callback only queues game-thread work")
 check(#listenerCalls == 0, "new object callback does not touch UObject before queue flush")
 
 flushQueue()
