@@ -52,6 +52,8 @@ function M.Scan()
                 if isEnemy(actor) then
                     found = found + 1
                     if enabled then setActor(actor, true) end
+                    if hidden then M.SetHiddenActor(actor, true) end
+                    if frozen then M.SetFrozenActor(actor, true) end
                     print("[PoppyCheats] Enemy candidate: " .. fullName(actor) .. "\n")
                 end
             end
