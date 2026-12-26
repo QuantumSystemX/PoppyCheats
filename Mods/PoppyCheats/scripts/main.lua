@@ -447,7 +447,7 @@ local function applyPlayerState(pawn)
         apply("Player visibility", state.playerHidden, function() return Extras.SetPlayerHidden(pawn, true) end)
         apply("Player collision", state.playerCollisionDisabled, function() return Extras.SetPlayerCollision(pawn, false) end)
         apply("Player scale", state.playerScale ~= 1.0, function() return Extras.SetPlayerScale(pawn, state.playerScale) end)
-        apply("FOV", state.fovSet, function() return Player.SetFOV(getController(), state.fov) end)
+        apply("FOV", state.fovSet, function() return Player.SetFOV(getController(), state.fov, pawn) end)
         if #failures > 0 then log("Pawn state partially reapplied; failed: " .. table.concat(failures, ", ")) end
     end)
     if not ok then log("Pawn state reapply failed: " .. tostring(err)) end
