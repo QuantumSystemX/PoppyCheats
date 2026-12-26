@@ -313,31 +313,41 @@ end
 
 function M.TeleportEnemiesToPlayer(pawn)
     if not valid(pawn) then
-        print("[PoppyCheats] Enemy teleport skipped: player pawn unavailable\n")
+        print("[PoppyCheats] Enemy teleport skipped: player pawn unavailable\\n")
         return 0, false
     end
     local ok, playerLocation = pcall(function() return pawn:K2_GetActorLocation() end)
     if not ok or not playerLocation or not finite(playerLocation.X) or not finite(playerLocation.Y) or not finite(playerLocation.Z)
         or math.abs(playerLocation.X) > 10000000 or math.abs(playerLocation.Y) > 10000000 or math.abs(playerLocation.Z) > 10000000 then
-        print("[PoppyCheats] Enemy teleport skipped: player location is outside safe engine range\n")
+        print("[PoppyCheats] Enemy teleport skipped: player location is outside safe engine range\\n")
         return 0, false
     end
     local actors, scanOk = collectEnemies()
     if not scanOk then return 0, false end
     local moved, failed = 0, 0
     for index, actor in ipairs(actors) do
+        local originalOk, original = pcall(function() return actor:K2_GetActorLocation() end)
         local target = { X = playerLocation.X + 250.0 + ((index - 1) % 4) * 100.0,
             Y = playerLocation.Y + math.floor((index - 1) / 4) * 100.0, Z = playerLocation.Z }
-        if finite(target.X) and finite(target.Y) and finite(target.Z)
-            and math.abs(target.X) <= 10000000 and math.abs(target.Y) <= 10000000 and math.abs(target.Z) <= 10000000 then
+        local targetValid = finite(target.X) and finite(target.Y) and finite(target.Z)
+            and math.abs(target.X) <= 10000000 and math.abs(target.Y) <= 10000000 and math.abs(target.Z) <= 10000000
+        local success = false
+        if originalOk and original and finite(original.X) and finite(original.Y) and finite(original.Z) and targetValid then
             local moveOk, result = pcall(function() return actor:K2_SetActorLocation(target, false, {}, true) end)
-            if moveOk and result == true then moved = moved + 1 else failed = failed + 1 end
-        else
-            failed = failed + 1
+            if moveOk and result == true then
+                local readOk, actual = pcall(function() return actor:K2_GetActorLocation() end)
+                success = readOk and actual and finite(actual.X) and finite(actual.Y) and finite(actual.Z)
+                    and math.abs(actual.X - target.X) <= 1.0 and math.abs(actual.Y - target.Y) <= 1.0
+                    and math.abs(actual.Z - target.Z) <= 1.0
+            end
+            if not success and valid(actor) then
+                pcall(function() actor:K2_SetActorLocation(original, false, {}, true) end)
+            end
         end
+        if success then moved = moved + 1 else failed = failed + 1 end
     end
     print("[PoppyCheats] Enemy teleport successes: " .. tostring(moved) .. " / " .. tostring(#actors)
-        .. " (failed " .. tostring(failed) .. ")\n")
+        .. " (failed " .. tostring(failed) .. ")\\n")
     return moved, failed == 0
 end
 
