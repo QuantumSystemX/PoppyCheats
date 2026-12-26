@@ -1,4 +1,5 @@
 local M = {}
+local Registry = require("actor_registry")
 local tracked = {}
 local enabled, hidden, frozen = false, false, false
 local visibilitySaved, tickSaved = {}, {}
@@ -40,25 +41,23 @@ local function isEnemy(obj)
 end
 
 local function collectEnemies()
-    local result, seen, scanOk = {}, {}, true
-    -- Character derives from Pawn; one Pawn enumeration is sufficient and avoids duplicate full scans.
-    local ok, actors = pcall(function() return FindAllOf("Pawn") end)
-    if not ok then
-        print("[PoppyCheats] Enemy enumeration failed: FindAllOf(Pawn) raised an error\n")
+    local result, seen = {}, {}
+    -- Filter the cached Actor snapshot by Pawn inheritance; no global object scan per click.
+    local actors, scanOk = Registry.GetOfClass("Pawn")
+    if not scanOk then
+        print("[PoppyCheats] Enemy enumeration failed: Pawn class lookup unavailable\n")
         return result, false
     end
-    if actors then
-        for _, actor in pairs(actors) do
-            if isEnemy(actor) then
-                local key = actorKey(actor)
-                if not seen[key] then
-                    seen[key] = true
-                    result[#result + 1] = actor
-                end
+    for _, actor in pairs(actors) do
+        if isEnemy(actor) then
+            local key = actorKey(actor)
+            if not seen[key] then
+                seen[key] = true
+                result[#result + 1] = actor
             end
         end
     end
-    return result, scanOk
+    return result, true
 end
 
 local function setCollision(actor, value)
