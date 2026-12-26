@@ -65,7 +65,7 @@ local function takeInitialSnapshot()
     elseif scanOk then
         snapshotReady = true -- nil means no non-default Actor instances were found.
     else
-        print("[PoppyCheats] Initial actor registry snapshot failed: " .. tostring(initialActors) .. "\\n")
+        print("[PoppyCheats] Initial actor registry snapshot failed: " .. tostring(initialActors) .. "\n")
     end
 end
 
@@ -74,7 +74,7 @@ end
 if type(ExecuteInGameThread) == "function" then
     local queued, queueErr = pcall(function() ExecuteInGameThread(takeInitialSnapshot) end)
     if not queued then
-        print("[PoppyCheats] Could not queue initial actor snapshot: " .. tostring(queueErr) .. "\\n")
+        print("[PoppyCheats] Could not queue initial actor snapshot: " .. tostring(queueErr) .. "\n")
         takeInitialSnapshot()
     end
 else
