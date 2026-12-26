@@ -2,7 +2,7 @@
 
 In-game single-player mod for **Poppy Playtime Chapter 1 (Steam)**.
 
-## Version 0.1.7
+## Version 0.1.8
 
 PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod scripts provide game-specific features. The F4 panel uses the separate ModMenu shared framework.
 
@@ -44,6 +44,8 @@ PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod
 - Hide / restore matching Huggy/Wuggy actors.
 - Freeze / restore matching actors by disabling their actor tick.
 - Move matching enemy actors near the player (experimental; may disrupt scripted sequences).
+- **Disable Huggy Completely** preset: pacifies (collision off), hides and freezes matching Huggy/Wuggy actors in one action.
+- **Restore Enemies**: attempts to restore their saved collision, visibility and actor-tick states. Use this before scripted chase or cutscene sections.
 
 ### GrabPack
 - Read-only actor-name scan for GrabPack / Hand candidates. No ability unlock is claimed until the actual Chapter 1 implementation is identified.
@@ -77,6 +79,8 @@ Extract the ModMenu release archive into Binaries\Win64\Mods. It must provide Mo
 Copy this repository's Mods\PoppyCheats folder into Binaries\Win64\Mods\PoppyCheats. Add PoppyCheats : 1 to the existing Binaries\Win64\Mods\mods.txt. Do not overwrite existing entries.
 
 ## Important limitations
+
+- The combined enemy-disable preset can interrupt scripted chase/cutscene logic. Restore enemies before progressing; restoration is best-effort and cannot undo game logic that has already advanced.
 
 - Runtime behavior has not yet been tested against the installed Chapter 1 build.
 - The ModMenu framework and UE4SS versions must be mutually compatible.
@@ -112,6 +116,7 @@ PoppyCheatsBootstrap is a diagnostic native DLL experiment only. It is not the g
 - [x] Player scale control and visual-state restore
 - [x] World keyword scans and nearby-actor distance listing
 - [x] Nearest-actor sorting and world-object inspection diagnostics
+- [x] One-click Huggy/Wuggy disable preset and restoration action
 - [x] Player momentum and rotation utility buttons
 - [ ] Verify menu input and panel rendering in Chapter 1
 - [ ] Verify player visibility and collision restoration
