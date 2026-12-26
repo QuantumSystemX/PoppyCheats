@@ -426,10 +426,17 @@ ModMenu.Register({ id = "Visuals", title = "Visuals", tab = "Visuals", items = {
       end },
     { type = "button", id = "restorePlayerVisuals", label = "Restore Player Visibility and Collision",
       onClick = function()
+        local noClipOk = true
+        if state.noClip then
+            noClipOk = safeApply("Restore No Clip collision and movement", function() return Player.ApplyNoClip(getPawn(), false) end)
+            if noClipOk then state.noClip = false; ModMenu.Set("Movement", "noclip", false) end
+        end
         local visibilityOk = safeApply("Restore visibility", function() return Extras.SetPlayerHidden(getPawn(), false) end)
         local collisionOk = safeApply("Restore collision", function() return Extras.SetPlayerCollision(getPawn(), true) end)
         if visibilityOk then state.playerHidden = false; ModMenu.Set("Visuals", "hidePlayer", false) end
         if collisionOk then state.playerCollisionDisabled = false; ModMenu.Set("Visuals", "playerCollision", false) end
+        if noClipOk and visibilityOk and collisionOk then log("Player visibility and collision restored.")
+        else log("Some player visual/collision state could not be restored; retry this action.") end
       end },
     { type = "label", label = "Visibility changes affect the player pawn only. Restore both toggles before cutscenes." },
 } })
