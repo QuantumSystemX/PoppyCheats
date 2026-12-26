@@ -403,6 +403,14 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
     { type = "label", label = "Failed actions are logged; retry restoration if an engine operation fails." },
     { type = "button", id = "resetMovement", label = "Reset Movement Modifiers",
       onClick = function()
+          local noClipOk = true
+          if state.noClip then
+              noClipOk = safeApply("Reset No Clip", function() return Player.ApplyNoClip(getPawn(), false) end)
+              if noClipOk then
+                  state.noClip = false
+                  ModMenu.Set("Movement", "noclip", false)
+              end
+          end
           local speedOk = safeApply("Reset Speed", function() return Player.ApplySpeed(getPawn(), false, state.speedMultiplier) end)
           local jumpOk = safeApply("Reset Jump", function() return Player.ResetMovementValue(getPawn(), "JumpZVelocity") end)
           local gravityOk = safeApply("Reset Gravity", function() return Player.ResetMovementValue(getPawn(), "GravityScale") end)
@@ -413,7 +421,7 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
           if gravityOk then state.gravityMultiplier = 1.0; ModMenu.Set("Movement", "gravityMultiplier", 1.0) end
           if airOk then state.airControl = 0.5; state.airControlSet = false; ModMenu.Set("Movement", "airControl", 0.5) end
           if multiJumpOk then state.infiniteJump = false; ModMenu.Set("Movement", "infiniteJump", false) end
-          if speedOk and jumpOk and gravityOk and airOk and multiJumpOk then log("All movement modifiers restored.")
+          if noClipOk and speedOk and jumpOk and gravityOk and airOk and multiJumpOk then log("All movement modifiers restored.")
           else log("Some movement modifiers could not be restored; their settings were left active. Retry reset.") end
       end },
 } })
