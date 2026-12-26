@@ -45,6 +45,7 @@ function M.ApplyGodMode(pawn, enabled)
     if not valid(pawn) then return false end
     currentPawn = pawn
     local saved = savedFor(pawn)
+    local partial = false
     local ok, err = pcall(function()
         if enabled then
             if saved.canBeDamaged == nil then
@@ -55,10 +56,20 @@ function M.ApplyGodMode(pawn, enabled)
                 saved.canBeDamaged = original
             end
             local previous = pawn.bCanBeDamaged
-            pawn.bCanBeDamaged = false
-            if pawn.bCanBeDamaged ~= false then
-                pcall(function() pawn.bCanBeDamaged = previous end)
-                error("God Mode did not disable standard damage; rollback attempted")
+            local applyOk, applyErr = pcall(function()
+                pawn.bCanBeDamaged = false
+                if pawn.bCanBeDamaged ~= false then error("damage flag did not change") end
+            end)
+            if not applyOk then
+                local rollbackOk = pcall(function()
+                    pawn.bCanBeDamaged = previous
+                    if pawn.bCanBeDamaged ~= previous then error("damage flag rollback was not confirmed") end
+                end)
+                if not rollbackOk then
+                    partial = true
+                    error("God Mode setter failed and damage flag rollback failed: " .. tostring(applyErr))
+                end
+                error("God Mode setter failed; previous damage state restored: " .. tostring(applyErr))
             end
         elseif saved.canBeDamaged ~= nil then
             pawn.bCanBeDamaged = saved.canBeDamaged
@@ -68,7 +79,7 @@ function M.ApplyGodMode(pawn, enabled)
     end)
     if ok then godModeEnabled = enabled end
     if not ok then print("[PoppyCheats] God Mode error: " .. tostring(err) .. "\n") end
-    return ok
+    return ok or partial
 end
 
 function M.ApplyNoClip(pawn, enabled)
@@ -248,6 +259,7 @@ function M.SetMovementValue(pawn, property, value)
     if not valid(target) then return false end
     local saved = savedFor(pawn)
     local key = "base_" .. property
+    local partial = false
     local ok, err = pcall(function()
         if saved[key] == nil then
             local original = target[property]
@@ -256,15 +268,26 @@ function M.SetMovementValue(pawn, property, value)
         end
         local previous = target[property]
         if not finite(previous) then error("current numeric property unavailable: " .. property) end
-        target[property] = value
-        local applied = target[property]
-        if not finite(applied) or math.abs(applied - value) > 0.001 then
-            pcall(function() target[property] = previous end)
-            error("engine did not apply " .. property .. "; rollback attempted")
+        local applyOk, applyErr = pcall(function()
+            target[property] = value
+            local applied = target[property]
+            if not finite(applied) or math.abs(applied - value) > 0.001 then error("engine did not apply " .. property) end
+        end)
+        if not applyOk then
+            local rollbackOk = pcall(function()
+                target[property] = previous
+                local restored = target[property]
+                if not finite(restored) or math.abs(restored - previous) > 0.001 then error(property .. " rollback was not confirmed") end
+            end)
+            if not rollbackOk then
+                partial = true
+                error(property .. " setter failed and rollback failed: " .. tostring(applyErr))
+            end
+            error(property .. " setter failed; previous value restored: " .. tostring(applyErr))
         end
     end)
     if not ok then print("[PoppyCheats] " .. property .. " error: " .. tostring(err) .. "\n") end
-    return ok
+    return ok or partial
 end
 
 function M.SetMovementMultiplier(pawn, property, multiplier)
@@ -277,6 +300,7 @@ function M.SetMovementMultiplier(pawn, property, multiplier)
     if not valid(target) then return false end
     local saved = savedFor(pawn)
     local key = "base_" .. property
+    local partial = false
     local ok, err = pcall(function()
         if saved[key] == nil then
             local original = target[property]
@@ -287,15 +311,26 @@ function M.SetMovementMultiplier(pawn, property, multiplier)
         if not finite(previous) then error("current numeric property unavailable: " .. property) end
         local desired = saved[key] * multiplier
         if not finite(desired) or math.abs(desired) > 10000000 then error("computed movement value is outside safe engine range") end
-        target[property] = desired
-        local applied = target[property]
-        if not finite(applied) or math.abs(applied - desired) > 0.001 then
-            pcall(function() target[property] = previous end)
-            error("engine did not apply " .. property .. " multiplier; rollback attempted")
+        local applyOk, applyErr = pcall(function()
+            target[property] = desired
+            local applied = target[property]
+            if not finite(applied) or math.abs(applied - desired) > 0.001 then error("engine did not apply " .. property .. " multiplier") end
+        end)
+        if not applyOk then
+            local rollbackOk = pcall(function()
+                target[property] = previous
+                local restored = target[property]
+                if not finite(restored) or math.abs(restored - previous) > 0.001 then error(property .. " rollback was not confirmed") end
+            end)
+            if not rollbackOk then
+                partial = true
+                error(property .. " setter failed and rollback failed: " .. tostring(applyErr))
+            end
+            error(property .. " setter failed; previous value restored: " .. tostring(applyErr))
         end
     end)
     if not ok then print("[PoppyCheats] " .. property .. " multiplier error: " .. tostring(err) .. "\n") end
-    return ok
+    return ok or partial
 end
 
 function M.ResetMovementValue(pawn, property)
