@@ -282,7 +282,7 @@ function M.ResetPlayerRotation(pawn)
                     or math.abs(actual.Yaw - original.Yaw) > 0.1
                     or math.abs(actual.Roll - original.Roll) > 0.1 then error("rotation rollback was not confirmed") end
             end)
-            if not rollbackOk then print("[PoppyCheats] Rotation rollback failed\\n") end
+            if not rollbackOk then print("[PoppyCheats] Rotation rollback failed\n") end
         end
         print("[PoppyCheats] Rotation reset error: " .. tostring(err) .. "\n")
     end
