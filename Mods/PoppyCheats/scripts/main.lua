@@ -32,9 +32,13 @@ local function safeApply(name, callback)
     if result == false then log(name .. " unavailable on current player") end
     return result ~= false
 end
-local function setToggle(key, value, callback)
+local function setToggle(key, value, callback, sectionId, itemId)
+    local previous = state[key]
     state[key] = value == true
-    safeApply(key, function() return callback(state[key]) end)
+    if not safeApply(key, function() return callback(state[key]) end) then
+        state[key] = previous
+        if sectionId and itemId then ModMenu.Set(sectionId, itemId, previous == true) end
+    end
 end
 local function refreshMovement()
     local pawn = getPawn()
@@ -46,7 +50,7 @@ local function refreshMovement()
 end
 
 ModMenu.Init({
-    title = "PoppyCheats 0.1.10", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.11", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
     tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Expansions", "Diagnostics", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
@@ -54,7 +58,7 @@ ModMenu.Init({
 
 ModMenu.Register({ id = "Player", title = "Player", tab = "Player", items = {
     { type = "checkbox", id = "god", label = "God Mode", default = false,
-      onChange = function(on) setToggle("godMode", on, function(v) return Player.ApplyGodMode(getPawn(), v) end) end },
+      onChange = function(on) setToggle("godMode", on, function(v) return Player.ApplyGodMode(getPawn(), v) end, "Player", "god") end },
     { type = "button", id = "applyGod", label = "Reapply God Mode",
       onClick = function() safeApply("God Mode", function() return Player.ApplyGodMode(getPawn(), state.godMode) end) end },
     { type = "separator" },
@@ -75,7 +79,7 @@ ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items 
               state.playerCollisionDisabled = false
               ModMenu.Set("Visuals", "playerCollision", false)
           end
-          setToggle("noClip", on, function(v) return Player.ApplyNoClip(getPawn(), v) end)
+          setToggle("noClip", on, function(v) return Player.ApplyNoClip(getPawn(), v) end, "Movement", "noclip")
           if not on and state.playerCollisionDisabled then
               safeApply("Reapply player collision override", function() return Extras.SetPlayerCollision(getPawn(), false) end)
           end
@@ -112,7 +116,7 @@ ModMenu.Register({ id = "Camera", title = "Camera", tab = "Camera", items = {
     { type = "number", id = "fov", label = "Field of View", default = 90.0, min = 50.0, max = 130.0,
       onChange = function(v) state.fov = v; safeApply("FOV", function() return Player.SetFOV(getController(), v) end) end },
     { type = "button", id = "resetFov", label = "Reset FOV",
-      onClick = function() state.fov = 90.0; Player.SetFOV(getController(), 90.0); ModMenu.Set("Camera", "fov", 90.0) end },
+      onClick = function() state.fov = 90.0; safeApply("FOV reset", function() return Player.ResetFOV(getController()) end); ModMenu.Set("Camera", "fov", 90.0) end },
 } })
 
 ModMenu.Register({ id = "Teleport", title = "Teleport", tab = "Teleport", items = {
@@ -137,7 +141,7 @@ ModMenu.Register({ id = "Teleport", title = "Teleport", tab = "Teleport", items 
 
 ModMenu.Register({ id = "Enemies", title = "Enemies", tab = "Enemies", items = {
     { type = "checkbox", id = "pacify", label = "Pacify Huggy Wuggy", default = false,
-      onChange = function(on) setToggle("noMonsters", on, function(v) Enemies.SetPacified(v) end) end },
+      onChange = function(on) setToggle("noMonsters", on, function(v) return Enemies.SetPacified(v) end, "Enemies", "pacify") end },
     { type = "button", id = "scanEnemies", label = "Scan Enemy Actors", onClick = function() Enemies.Scan() end },
     { type = "checkbox", id = "hideEnemies", label = "Hide Huggy / Wuggy", default = false,
       onChange = function(on) safeApply("Enemy visibility", function() return Enemies.SetAllHidden(on) end) end },
@@ -150,6 +154,8 @@ ModMenu.Register({ id = "Enemies", title = "Enemies", tab = "Enemies", items = {
           safeApply("Pacify Huggy", function() return Enemies.SetPacified(true) end)
           safeApply("Hide Huggy", function() return Enemies.SetAllHidden(true) end)
           safeApply("Freeze Huggy", function() return Enemies.SetAllFrozen(true) end)
+          state.noMonsters = true
+          ModMenu.Set("Enemies", "pacify", true); ModMenu.Set("Enemies", "hideEnemies", true); ModMenu.Set("Enemies", "freezeEnemies", true)
           log("Huggy/Wuggy disable preset applied; use Restore Enemies before scripted progression.")
       end },
     { type = "button", id = "restoreEnemies", label = "Restore Enemies",
@@ -157,6 +163,8 @@ ModMenu.Register({ id = "Enemies", title = "Enemies", tab = "Enemies", items = {
           safeApply("Restore enemy collision", function() return Enemies.SetPacified(false) end)
           safeApply("Restore enemy visibility", function() return Enemies.SetAllHidden(false) end)
           safeApply("Restore enemy AI tick", function() return Enemies.SetAllFrozen(false) end)
+          state.noMonsters = false
+          ModMenu.Set("Enemies", "pacify", false); ModMenu.Set("Enemies", "hideEnemies", false); ModMenu.Set("Enemies", "freezeEnemies", false)
           log("Enemy collision, visibility and actor tick restoration requested.")
       end },
     { type = "label", label = "Detection is currently limited to Huggy/Wuggy names to avoid disabling puzzle helpers." },
@@ -220,7 +228,10 @@ ModMenu.Register({ id = "Visuals", title = "Visuals", tab = "Visuals", items = {
               ModMenu.Set("Movement", "noclip", false)
           end
           state.playerCollisionDisabled = on == true
-          safeApply("Player Collision", function() return Extras.SetPlayerCollision(getPawn(), not on) end)
+          if not safeApply("Player Collision", function() return Extras.SetPlayerCollision(getPawn(), not on) end) then
+              state.playerCollisionDisabled = not state.playerCollisionDisabled
+              ModMenu.Set("Visuals", "playerCollision", state.playerCollisionDisabled)
+          end
       end },
     { type = "number", id = "playerScale", label = "Player scale", default = 1.0, min = 0.25, max = 3.0,
       onChange = function(v) state.playerScale = v; safeApply("Player scale", function() return Extras.SetPlayerScale(getPawn(), v) end) end },
@@ -230,6 +241,7 @@ ModMenu.Register({ id = "Visuals", title = "Visuals", tab = "Visuals", items = {
       onClick = function()
         safeApply("Restore visibility", function() return Extras.SetPlayerHidden(getPawn(), false) end)
         safeApply("Restore collision", function() return Extras.SetPlayerCollision(getPawn(), true) end)
+        state.playerCollisionDisabled = false
         ModMenu.Set("Visuals", "hidePlayer", false); ModMenu.Set("Visuals", "playerCollision", false)
       end },
     { type = "label", label = "Visibility changes affect the player pawn only. Restore both toggles before cutscenes." },
@@ -292,7 +304,7 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
       end },
 } })
 
-ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.10", tab = "Info", items = {
+ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.11", tab = "Info", items = {
     { type = "label", label = "F4 — open / close menu" },
     { type = "label", label = "Runtime: UE4SS + ModMenu shared framework" },
     { type = "label", label = "God Mode blocks standard Unreal damage; scripted kills may bypass it." },
