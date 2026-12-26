@@ -121,7 +121,11 @@ function M.TeleportForward(pawn, distance)
         if original and valid(pawn) then
             local rollbackOk = pcall(function()
                 local restored = pawn:K2_SetActorLocation(original, false, {}, true)
-                if restored ~= true then error("rollback was not confirmed") end
+                if restored ~= true then error("rollback setter failed") end
+                local actual = pawn:K2_GetActorLocation()
+                if not actual or not finite(actual.X) or not finite(actual.Y) or not finite(actual.Z)
+                    or math.abs(actual.X - original.X) > 1.0 or math.abs(actual.Y - original.Y) > 1.0
+                    or math.abs(actual.Z - original.Z) > 1.0 then error("rollback was not confirmed") end
             end)
             if not rollbackOk then print("[PoppyCheats] Forward teleport rollback failed\n") end
         end
