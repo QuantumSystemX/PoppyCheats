@@ -15,6 +15,11 @@ local state = {
     playerHidden = false, enemiesHidden = false, enemiesFrozen = false,
 }
 local function log(message) print("[PoppyCheats] " .. tostring(message) .. "\n") end
+local function isValid(obj)
+    if obj == nil then return false end
+    local ok, result = pcall(function() return obj:IsValid() end)
+    return ok and result == true
+end
 local function getController()
     local ok, controller = pcall(function() return UEHelpers:GetPlayerController() end)
     if not ok or not controller then return nil end
@@ -474,7 +479,7 @@ local hookOk, hookErr = pcall(function()
             -- UE4SS hook callbacks are not guaranteed to execute on the game thread.
             -- Queue UObject reads/writes after the possession function has completed.
             ExecuteInGameThread(function()
-                if not paramOk or not valid(newPawn) then newPawn = getPawn() end
+                if not paramOk or not isValid(newPawn) then newPawn = getPawn() end
                 applyPlayerState(newPawn)
             end)
         end)
