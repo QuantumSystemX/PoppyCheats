@@ -103,7 +103,7 @@ function M.ScanNearby(pawn, radius)
     for _, actor in pairs(actors) do
         if valid(actor) and actor ~= pawn then
             local keyOk, address = pcall(function() return actor:GetAddress() end)
-            local key = keyOk and tostring(address) or tostring(actor)
+            local key = keyOk and address ~= nil and tostring(address) or tostring(actor)
             if not seen[key] then
                 seen[key] = true
                 local pos, name = location(actor), actorName(actor)
@@ -139,7 +139,7 @@ function M.ScanNearest(pawn, limit)
     for _, actor in pairs(actors) do
         if valid(actor) and actor ~= pawn then
             local keyOk, address = pcall(function() return actor:GetAddress() end)
-            local key = keyOk and tostring(address) or tostring(actor)
+            local key = keyOk and address ~= nil and tostring(address) or tostring(actor)
             if not seen[key] then
                 seen[key] = true
                 local pos, name = location(actor), actorName(actor)
@@ -170,7 +170,7 @@ function M.InspectMatches(keywords, limit)
     for _, actor in pairs(actors) do
         if inspected < limit and valid(actor) then
             local keyOk, address = pcall(function() return actor:GetAddress() end)
-            local key = keyOk and tostring(address) or tostring(actor)
+            local key = keyOk and address ~= nil and tostring(address) or tostring(actor)
             if not seen[key] then
                 seen[key] = true
                 local name = actorName(actor)
