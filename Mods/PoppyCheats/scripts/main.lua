@@ -44,7 +44,7 @@ local function setToggle(key, value, callback, sectionId, itemId)
     end
 end
 ModMenu.Init({
-    title = "PoppyCheats 0.1.19", instanceId = "PoppyCheats",
+    title = "PoppyCheats 0.1.20", instanceId = "PoppyCheats",
     key = Key.F4, keyHint = "F4", dock = "right", theme = "dark",
     tabs = { "Player", "Movement", "Camera", "Teleport", "Enemies", "GrabPack", "World", "Visuals", "Tools", "Expansions", "Diagnostics", "Settings", "Info" },
     ignoreLook = true, cursorMode = "modmenu",
@@ -125,7 +125,11 @@ ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items 
           else ModMenu.Set("Movement", "jumpMultiplier", previous) end
       end },
     { type = "button", id = "resetJump", label = "Reset Jump Height",
-      onClick = function() state.jumpMultiplier = 1.0; Player.ResetMovementValue(getPawn(), "JumpZVelocity"); ModMenu.Set("Movement", "jumpMultiplier", 1.0) end },
+      onClick = function()
+          if safeApply("Reset Jump Height", function() return Player.ResetMovementValue(getPawn(), "JumpZVelocity") end) then
+              state.jumpMultiplier = 1.0; ModMenu.Set("Movement", "jumpMultiplier", 1.0)
+          end
+      end },
     { type = "number", id = "gravityMultiplier", label = "Gravity scale", default = 1.0, min = 0.0, max = 3.0,
       onChange = function(v)
           local previous = state.gravityMultiplier
@@ -133,7 +137,11 @@ ModMenu.Register({ id = "Movement", title = "Movement", tab = "Movement", items 
           else ModMenu.Set("Movement", "gravityMultiplier", previous) end
       end },
     { type = "button", id = "resetGravity", label = "Reset Gravity",
-      onClick = function() state.gravityMultiplier = 1.0; Player.ResetMovementValue(getPawn(), "GravityScale"); ModMenu.Set("Movement", "gravityMultiplier", 1.0) end },
+      onClick = function()
+          if safeApply("Reset Gravity", function() return Player.ResetMovementValue(getPawn(), "GravityScale") end) then
+              state.gravityMultiplier = 1.0; ModMenu.Set("Movement", "gravityMultiplier", 1.0)
+          end
+      end },
     { type = "number", id = "airControl", label = "Air control", default = 0.5, min = 0.0, max = 5.0,
       onChange = function(v)
           local previous = state.airControl
@@ -372,23 +380,22 @@ ModMenu.Register({ id = "Settings", title = "Settings", tab = "Settings", items 
     { type = "label", label = "Settings are session-only in this development build." },
     { type = "button", id = "resetMovement", label = "Reset Movement Modifiers",
       onClick = function()
-          state.speedEnabled = false; state.speedMultiplier = 3.0; state.jumpMultiplier = 1.0
-          state.gravityMultiplier = 1.0; state.airControl = 0.5; state.airControlSet = false
-          Player.ApplySpeed(getPawn(), false, 3.0)
-          Player.ResetMovementValue(getPawn(), "JumpZVelocity")
-          Player.ResetMovementValue(getPawn(), "GravityScale")
-          Player.ResetMovementValue(getPawn(), "AirControl")
-          state.infiniteJump = false
-          Player.ResetMovementValue(getPawn(), "JumpMaxCount")
-          ModMenu.Set("Movement", "infiniteJump", false)
-          ModMenu.Set("Movement", "speedToggle", false); ModMenu.Set("Movement", "speedMultiplier", 3.0)
-          ModMenu.Set("Movement", "jumpMultiplier", 1.0); ModMenu.Set("Movement", "gravityMultiplier", 1.0)
-          ModMenu.Set("Movement", "airControl", 0.5)
-          log("Movement modifiers reset")
+          local speedOk = safeApply("Reset Speed", function() return Player.ApplySpeed(getPawn(), false, state.speedMultiplier) end)
+          local jumpOk = safeApply("Reset Jump", function() return Player.ResetMovementValue(getPawn(), "JumpZVelocity") end)
+          local gravityOk = safeApply("Reset Gravity", function() return Player.ResetMovementValue(getPawn(), "GravityScale") end)
+          local airOk = safeApply("Reset Air Control", function() return Player.ResetMovementValue(getPawn(), "AirControl") end)
+          local multiJumpOk = safeApply("Reset Infinite Jump", function() return Player.ResetMovementValue(getPawn(), "JumpMaxCount") end)
+          if speedOk then state.speedEnabled = false; state.speedMultiplier = 3.0; ModMenu.Set("Movement", "speedToggle", false); ModMenu.Set("Movement", "speedMultiplier", 3.0) end
+          if jumpOk then state.jumpMultiplier = 1.0; ModMenu.Set("Movement", "jumpMultiplier", 1.0) end
+          if gravityOk then state.gravityMultiplier = 1.0; ModMenu.Set("Movement", "gravityMultiplier", 1.0) end
+          if airOk then state.airControl = 0.5; state.airControlSet = false; ModMenu.Set("Movement", "airControl", 0.5) end
+          if multiJumpOk then state.infiniteJump = false; ModMenu.Set("Movement", "infiniteJump", false) end
+          if speedOk and jumpOk and gravityOk and airOk and multiJumpOk then log("All movement modifiers restored.")
+          else log("Some movement modifiers could not be restored; their settings were left active. Retry reset.") end
       end },
 } })
 
-ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.19", tab = "Info", items = {
+ModMenu.Register({ id = "Info", title = "PoppyCheats 0.1.20", tab = "Info", items = {
     { type = "label", label = "F4 — open / close menu" },
     { type = "label", label = "Runtime: UE4SS + ModMenu shared framework" },
     { type = "label", label = "God Mode blocks standard Unreal damage; scripted kills may bypass it." },
