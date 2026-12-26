@@ -259,7 +259,7 @@ end
 
 function M.TeleportEnemiesToPlayer(pawn)
     if not valid(pawn) then
-        print("[PoppyCheats] Enemy teleport skipped: player pawn unavailable\\n")
+        print("[PoppyCheats] Enemy teleport skipped: player pawn unavailable\n")
         return 0
     end
     local ok, playerLocation = pcall(function() return pawn:K2_GetActorLocation() end)
