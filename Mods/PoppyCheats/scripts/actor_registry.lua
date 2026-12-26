@@ -60,7 +60,8 @@ if type(NotifyOnNewObject) == "function" and type(ExecuteInGameThread) == "funct
                 end)
             end)
             if not queueOk then
-                print("[PoppyCheats] Could not queue actor registry update: " .. tostring(queueErr) .. "\n")
+                notificationsAvailable = false
+                print("[PoppyCheats] Could not queue actor registry update; live tracking disabled: " .. tostring(queueErr) .. "\n")
             end
         end)
     end)
