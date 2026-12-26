@@ -360,22 +360,29 @@ function M.SetFOV(controller, value, pawnOverride)
         if saved and saved.target ~= target then
             if valid(saved.target) then
                 saved.target[saved.property] = saved.value
+                local restoredOld = saved.target[saved.property]
+                if not finite(restoredOld) or math.abs(restoredOld - saved.value) > 0.1 then
+                    error("could not restore FOV on the previous camera target")
+                end
             end
             originalFOV[key] = nil
             saved = nil
         end
+        local previous = target[property]
+        if not finite(previous) or previous < 1 or previous > 179 then error("cannot read valid current FOV property") end
         if not saved then
-            local current = target[property]
-            if not finite(current) or current < 1 or current > 179 then error("cannot capture valid original FOV property") end
-            saved = { target = target, property = property, value = current }
+            saved = { target = target, property = property, value = previous }
             originalFOV[key] = saved
         end
         target[property] = value
         local applied = target[property]
-        if not finite(applied) or math.abs(applied - value) > 0.1 then error("engine did not apply requested FOV property") end
-        if usingDefaultFOV then print("[PoppyCheats] Warning: no CameraComponent found; PlayerCameraManager.DefaultFOV changed, but active view FOV may be controlled elsewhere.\n") end
+        if not finite(applied) or math.abs(applied - value) > 0.1 then
+            pcall(function() target[property] = previous end)
+            error("engine did not apply requested FOV property; rollback attempted")
+        end
+        if usingDefaultFOV then print("[PoppyCheats] Warning: no CameraComponent found; PlayerCameraManager.DefaultFOV changed, but active view FOV may be controlled elsewhere.\\n") end
     end)
-    if not ok then print("[PoppyCheats] FOV error: " .. tostring(err) .. "\n") end
+    if not ok then print("[PoppyCheats] FOV error: " .. tostring(err) .. "\\n") end
     return ok
 end
 
