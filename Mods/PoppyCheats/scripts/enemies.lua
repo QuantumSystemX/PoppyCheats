@@ -63,7 +63,10 @@ end
 
 local function setCollision(actor, value)
     if not valid(actor) then return false end
-    local ok, err = pcall(function() actor:SetActorEnableCollision(value) end)
+    local ok, err = pcall(function()
+        actor:SetActorEnableCollision(value)
+        if actor:GetActorEnableCollision() ~= value then error("collision state did not change") end
+    end)
     if not ok then print("[PoppyCheats] Enemy collision error: " .. tostring(err) .. "\n") end
     return ok
 end
@@ -97,12 +100,18 @@ function M.SetHiddenActor(actor, value)
             if not ok or original == nil then return false end
             visibilitySaved[key] = original == true
         end
-        local ok = pcall(function() actor:SetActorHiddenInGame(true) end)
+        local ok = pcall(function()
+            actor:SetActorHiddenInGame(true)
+            if actor:IsHidden() ~= true then error("hidden state did not change") end
+        end)
         return ok
     end
     local original = visibilitySaved[key]
     if original == nil then return true end
-    local ok = pcall(function() actor:SetActorHiddenInGame(original) end)
+    local ok = pcall(function()
+        actor:SetActorHiddenInGame(original)
+        if actor:IsHidden() ~= original then error("visibility state did not restore") end
+    end)
     if ok then visibilitySaved[key] = nil end
     return ok
 end
@@ -116,11 +125,17 @@ function M.SetFrozenActor(actor, value)
             if not ok or original == nil then return false end
             tickSaved[key] = original == true
         end
-        return pcall(function() actor:SetActorTickEnabled(false) end)
+        return pcall(function()
+            actor:SetActorTickEnabled(false)
+            if actor:IsActorTickEnabled() ~= false then error("tick disable did not apply") end
+        end)
     end
     local original = tickSaved[key]
     if original == nil then return true end
-    local ok = pcall(function() actor:SetActorTickEnabled(original) end)
+    local ok = pcall(function()
+        actor:SetActorTickEnabled(original)
+        if actor:IsActorTickEnabled() ~= original then error("tick state did not restore") end
+    end)
     if ok then tickSaved[key] = nil end
     return ok
 end
