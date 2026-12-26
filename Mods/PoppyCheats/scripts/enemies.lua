@@ -40,14 +40,15 @@ local function isEnemy(obj)
     return name ~= "" and not containsAny(name, IGNORE_NAMES) and containsAny(name, ENEMY_NAMES)
 end
 
+-- Search all cached Actors, not only Pawn subclasses: some game enemies may be
+-- implemented as plain AActor-derived objects.
 local function collectEnemies()
-    local result, seen = {}, {}
-    -- Filter the cached Actor snapshot by Pawn inheritance; no global object scan per click.
-    local actors, scanOk = Registry.GetOfClass("Pawn")
-    if not scanOk then
-        print("[PoppyCheats] Enemy enumeration failed: Pawn class lookup unavailable\n")
-        return result, false
+    local ok, actors = pcall(function() return Registry.GetAll() end)
+    if not ok or type(actors) ~= "table" then
+        print("[PoppyCheats] Enemy enumeration failed: actor registry unavailable\n")
+        return {}, false
     end
+    local result, seen = {}, {}
     for _, actor in pairs(actors) do
         if isEnemy(actor) then
             local key = actorKey(actor)
@@ -76,11 +77,11 @@ local function setActor(actor, state)
     if state then
         if not tracked[key] then
             local ok, original = pcall(function() return actor:GetActorEnableCollision() end)
-            if not ok or original == nil then
+            if not ok or type(original) ~= "boolean" then
                 print("[PoppyCheats] Cannot capture enemy collision state\n")
                 return false
             end
-            tracked[key] = { actor = actor, collision = original == true }
+            tracked[key] = { actor = actor, collision = original }
         end
         return setCollision(actor, false)
     end
@@ -90,14 +91,30 @@ local function setActor(actor, state)
     return false
 end
 
+local function rollbackNewEntries(savedBefore, store, restore)
+    local complete = true
+    for key, saved in pairs(store) do
+        if not savedBefore[key] then
+            if not valid(saved.actor) then
+                store[key] = nil
+            elseif restore(saved.actor, false) then
+                -- The restore helper removes its saved entry on success.
+            else
+                complete = false
+            end
+        end
+    end
+    return complete
+end
+
 function M.SetHiddenActor(actor, value)
-    if not valid(actor) then return false end
+    if not valid(actor) or type(value) ~= "boolean" then return false end
     local key = actorKey(actor)
     if value then
         if visibilitySaved[key] == nil then
             local ok, original = pcall(function() return actor.bHidden end)
-            if not ok or original == nil then return false end
-            visibilitySaved[key] = { actor = actor, hidden = original == true }
+            if not ok or type(original) ~= "boolean" then return false end
+            visibilitySaved[key] = { actor = actor, hidden = original }
         end
         local ok = pcall(function()
             actor:SetActorHiddenInGame(true)
@@ -116,13 +133,13 @@ function M.SetHiddenActor(actor, value)
 end
 
 function M.SetFrozenActor(actor, value)
-    if not valid(actor) then return false end
+    if not valid(actor) or type(value) ~= "boolean" then return false end
     local key = actorKey(actor)
     if value then
         if tickSaved[key] == nil then
             local ok, original = pcall(function() return actor:IsActorTickEnabled() end)
-            if not ok or original == nil then return false end
-            tickSaved[key] = { actor = actor, tick = original == true }
+            if not ok or type(original) ~= "boolean" then return false end
+            tickSaved[key] = { actor = actor, tick = original }
         end
         return pcall(function()
             actor:SetActorTickEnabled(false)
@@ -153,134 +170,163 @@ function M.Scan()
 end
 
 function M.SetPacified(value)
-    local requested, previous = value == true, enabled
+    local requested = value == true
     if requested then
         local actors, scanOk = collectEnemies()
-        if not scanOk or #actors == 0 then
-            print("[PoppyCheats] Pacify not applied: no enemy candidates or enumeration failure\n")
-            return false
-        end
+        if not scanOk then return false end
         local previouslyTracked = {}
         for key in pairs(tracked) do previouslyTracked[key] = true end
-        enabled = true
+        enabled = true -- Arm the feature even if the enemy has not spawned yet.
         local success = true
         for _, actor in ipairs(actors) do
             if not setActor(actor, true) then success = false end
         end
         if not success then
-            enabled = previous
-            -- Roll back only entries created by this call; preserve earlier active pacification.
-            for key, saved in pairs(tracked) do
-                if not previouslyTracked[key] then
-                    if not valid(saved.actor) then
-                        tracked[key] = nil
-                    elseif setCollision(saved.actor, saved.collision) then
-                        tracked[key] = nil
-                    end
-                end
-            end
+            local rollbackComplete = rollbackNewEntries(previouslyTracked, tracked, function(actor, state)
+                return setActor(actor, state)
+            end)
+            enabled = not rollbackComplete
         end
         return success
     end
 
+    local snapshot = {}
+    for key, saved in pairs(tracked) do snapshot[#snapshot + 1] = { key = key, actor = saved.actor } end
+    local restored = {}
     local success = true
-    for key, saved in pairs(tracked) do
-        if not valid(saved.actor) then
-            tracked[key] = nil
-        elseif setCollision(saved.actor, saved.collision) then
-            tracked[key] = nil
+    for _, item in ipairs(snapshot) do
+        if not valid(item.actor) then
+            tracked[item.key] = nil
+        elseif setActor(item.actor, false) then
+            restored[#restored + 1] = item.actor
         else
             success = false
         end
     end
     if success then
         enabled = false
-    else
-        enabled = true
-        local actors = collectEnemies()
-        for _, actor in ipairs(actors) do setActor(actor, true) end
+        return true
     end
-    return success
+    -- Reapply the effect to actors already restored so the global state remains coherent.
+    for _, actor in ipairs(restored) do
+        if not setActor(actor, true) then
+            print("[PoppyCheats] Warning: could not reapply collision suppression during rollback\n")
+        end
+    end
+    enabled = true
+    return false
 end
 
 function M.SetAllHidden(value)
-    local requested, previous = value == true, hidden
-    if not requested then
-        local success = true
-        for key, saved in pairs(visibilitySaved) do
-            if not valid(saved.actor) then
-                visibilitySaved[key] = nil
-            elseif not M.SetHiddenActor(saved.actor, false) then
+    if value ~= true then
+        local snapshot = {}
+        for key, saved in pairs(visibilitySaved) do snapshot[#snapshot + 1] = { key = key, actor = saved.actor } end
+        local restored, success = {}, true
+        for _, item in ipairs(snapshot) do
+            if not valid(item.actor) then
+                visibilitySaved[item.key] = nil
+            elseif M.SetHiddenActor(item.actor, false) then
+                restored[#restored + 1] = item.actor
+            else
                 success = false
             end
         end
-        if success then hidden = false else hidden = true end
-        return success
+        if success then hidden = false; return true end
+        for _, actor in ipairs(restored) do
+            if not M.SetHiddenActor(actor, true) then
+                print("[PoppyCheats] Warning: could not re-hide actor during visibility rollback\n")
+            end
+        end
+        hidden = true
+        return false
     end
-    local actors = collectEnemies()
-    if #actors == 0 then return false end
+
+    local actors, scanOk = collectEnemies()
+    if not scanOk then return false end
+    local before = {}
+    for key in pairs(visibilitySaved) do before[key] = true end
+    hidden = true -- Arm for actors that spawn after this action.
     local success = true
     for _, actor in ipairs(actors) do
         if not M.SetHiddenActor(actor, true) then success = false end
     end
-    if success then hidden = true
-    else
-        for _, actor in ipairs(actors) do M.SetHiddenActor(actor, previous) end
-    end
-    return success
+    if success then return true end
+    local rollbackComplete = rollbackNewEntries(before, visibilitySaved, function(actor, state)
+        return M.SetHiddenActor(actor, state)
+    end)
+    hidden = not rollbackComplete
+    return false
 end
 
 function M.SetAllFrozen(value)
-    local requested, previous = value == true, frozen
-    if not requested then
-        local success = true
-        for key, saved in pairs(tickSaved) do
-            if not valid(saved.actor) then
-                tickSaved[key] = nil
-            elseif not M.SetFrozenActor(saved.actor, false) then
+    if value ~= true then
+        local snapshot = {}
+        for key, saved in pairs(tickSaved) do snapshot[#snapshot + 1] = { key = key, actor = saved.actor } end
+        local restored, success = {}, true
+        for _, item in ipairs(snapshot) do
+            if not valid(item.actor) then
+                tickSaved[item.key] = nil
+            elseif M.SetFrozenActor(item.actor, false) then
+                restored[#restored + 1] = item.actor
+            else
                 success = false
             end
         end
-        if success then frozen = false else frozen = true end
-        return success
+        if success then frozen = false; return true end
+        for _, actor in ipairs(restored) do
+            if not M.SetFrozenActor(actor, true) then
+                print("[PoppyCheats] Warning: could not re-freeze actor during tick rollback\n")
+            end
+        end
+        frozen = true
+        return false
     end
-    local actors = collectEnemies()
-    if #actors == 0 then return false end
+
+    local actors, scanOk = collectEnemies()
+    if not scanOk then return false end
+    local before = {}
+    for key in pairs(tickSaved) do before[key] = true end
+    frozen = true -- Arm for actors that spawn after this action.
     local success = true
     for _, actor in ipairs(actors) do
         if not M.SetFrozenActor(actor, true) then success = false end
     end
-    if success then frozen = true
-    else
-        for _, actor in ipairs(actors) do M.SetFrozenActor(actor, previous) end
-    end
-    return success
+    if success then return true end
+    local rollbackComplete = rollbackNewEntries(before, tickSaved, function(actor, state)
+        return M.SetFrozenActor(actor, state)
+    end)
+    frozen = not rollbackComplete
+    return false
 end
 
 function M.TeleportEnemiesToPlayer(pawn)
     if not valid(pawn) then
         print("[PoppyCheats] Enemy teleport skipped: player pawn unavailable\n")
-        return 0
+        return 0, false
     end
     local ok, playerLocation = pcall(function() return pawn:K2_GetActorLocation() end)
     if not ok or not playerLocation or not finite(playerLocation.X) or not finite(playerLocation.Y) or not finite(playerLocation.Z)
         or math.abs(playerLocation.X) > 10000000 or math.abs(playerLocation.Y) > 10000000 or math.abs(playerLocation.Z) > 10000000 then
         print("[PoppyCheats] Enemy teleport skipped: player location is outside safe engine range\n")
-        return 0
+        return 0, false
     end
-    local actors = collectEnemies()
-    local moved = 0
+    local actors, scanOk = collectEnemies()
+    if not scanOk then return 0, false end
+    local moved, failed = 0, 0
     for index, actor in ipairs(actors) do
         local target = { X = playerLocation.X + 250.0 + ((index - 1) % 4) * 100.0,
             Y = playerLocation.Y + math.floor((index - 1) / 4) * 100.0, Z = playerLocation.Z }
         if finite(target.X) and finite(target.Y) and finite(target.Z)
             and math.abs(target.X) <= 10000000 and math.abs(target.Y) <= 10000000 and math.abs(target.Z) <= 10000000 then
             local moveOk, result = pcall(function() return actor:K2_SetActorLocation(target, false, {}, true) end)
-            if moveOk and result == true then moved = moved + 1 end
+            if moveOk and result == true then moved = moved + 1 else failed = failed + 1 end
+        else
+            failed = failed + 1
         end
     end
-    print("[PoppyCheats] Enemy teleport successes: " .. tostring(moved) .. " / " .. tostring(#actors) .. "\n")
-    return moved
+    print("[PoppyCheats] Enemy teleport successes: " .. tostring(moved) .. " / " .. tostring(#actors)
+        .. " (failed " .. tostring(failed) .. ")\n")
+    return moved, failed == 0
 end
 
 local function applyActiveEnemyFlags(actor)
@@ -292,13 +338,20 @@ end
 
 if type(NotifyOnNewObject) == "function" then
     local ok, err = pcall(function()
-        -- NotifyOnNewObject includes subclasses, so Pawn also covers Character.
-        NotifyOnNewObject("/Script/Engine.Pawn", function(actor)
-            -- Object construction callbacks are not assumed to be on the game thread.
-            ExecuteInGameThread(function() applyActiveEnemyFlags(actor) end)
+        -- Listen for all AActor subclasses; enemy implementations are not guaranteed to be Pawns.
+        NotifyOnNewObject("/Script/Engine.Actor", function(actor)
+            local queueOk, queueErr = pcall(function()
+                ExecuteInGameThread(function()
+                    local applyOk, applyErr = pcall(applyActiveEnemyFlags, actor)
+                    if not applyOk then
+                        print("[PoppyCheats] New enemy state application failed: " .. tostring(applyErr) .. "\n")
+                    end
+                end)
+            end)
+            if not queueOk then print("[PoppyCheats] Could not queue new actor check: " .. tostring(queueErr) .. "\n") end
         end)
     end)
-    if not ok then print("[PoppyCheats] Enemy spawn notification unavailable: " .. tostring(err) .. "\n") end
+    if not ok then print("[PoppyCheats] Actor spawn notification unavailable: " .. tostring(err) .. "\n") end
 end
 
 return M
