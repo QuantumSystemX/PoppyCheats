@@ -118,22 +118,39 @@ end
 
 function M.ScanActors(keywords, classes)
     local matches, total = 0, 0
-    local actors = Registry.GetAll()
+    local registryOk, actors = pcall(function() return Registry.GetAll() end)
+    if not registryOk or type(actors) ~= "table" then
+        print("[PoppyCheats] Actor scan aborted: actor registry unavailable\\n")
+        return 0, 0, false
+    end
     local classList = classes or { "Actor" }
+    if type(classList) ~= "table" then
+        print("[PoppyCheats] Actor scan aborted: class filter must be a table\\n")
+        return 0, 0, false
+    end
     local includeAll = #classList == 0
     for _, className in ipairs(classList) do
         if className == "Actor" then includeAll = true; break end
     end
-    local classObjects = {}
+    local classObjects, unresolved = {}, {}
     if not includeAll then
         for _, className in ipairs(classList) do
-            local ok, class = pcall(function() return StaticFindObject("/Script/Engine." .. tostring(className)) end)
-            if ok and valid(class) then classObjects[#classObjects + 1] = class end
+            local ok, class = pcall(function()
+                return StaticFindObject("/Script/Engine." .. tostring(className))
+            end)
+            if ok and valid(class) then
+                classObjects[#classObjects + 1] = class
+            else
+                unresolved[#unresolved + 1] = tostring(className)
+            end
         end
     end
+    if #unresolved > 0 then
+        print("[PoppyCheats] Actor scan skipped unresolved classes: " .. table.concat(unresolved, ", ") .. "\\n")
+    end
     if not includeAll and #classObjects == 0 then
-        print("[PoppyCheats] Actor scan aborted: no requested class could be resolved\n")
-        return 0, 0
+        print("[PoppyCheats] Actor scan aborted: no requested class could be resolved\\n")
+        return 0, 0, false
     end
     for _, actor in ipairs(actors) do
         if valid(actor) then
@@ -147,7 +164,7 @@ function M.ScanActors(keywords, classes)
             if inClass then
                 total = total + 1
                 local nameOk, name = pcall(function() return actor:GetFullName() end)
-                if nameOk and name then
+                if nameOk and type(name) == "string" then
                     local include = not keywords or #keywords == 0
                     if not include then
                         local candidate = string.lower(name)
@@ -157,14 +174,14 @@ function M.ScanActors(keywords, classes)
                     end
                     if include then
                         matches = matches + 1
-                        if matches <= 300 then print("[PoppyCheats] Actor: " .. name .. "\n") end
+                        if matches <= 300 then print("[PoppyCheats] Actor: " .. name .. "\\n") end
                     end
                 end
             end
         end
     end
-    print(string.format("[PoppyCheats] Actor scan: %d matches / %d cached objects (max 300 names listed)\n", matches, total))
-    return matches, total
+    print(string.format("[PoppyCheats] Actor scan: %d matches / %d cached objects (max 300 names listed)\\n", matches, total))
+    return matches, total, true
 end
 
 function M.InspectPawn(pawn)
