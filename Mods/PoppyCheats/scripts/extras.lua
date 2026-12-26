@@ -1,4 +1,5 @@
 local M = {}
+local Registry = require("actor_registry")
 local visibilityOriginal = {}
 local collisionOriginal = {}
 local scaleOriginal = {}
@@ -100,42 +101,53 @@ function M.TeleportForward(pawn, distance)
 end
 
 function M.ScanActors(keywords, classes)
-    local matches, total, seen = 0, 0, {}
-    local classList = classes or { "Actor", "Pawn", "Character" }
-    -- FindAllOf("Actor") already includes Pawn and Character subclasses.
-    local includesActor = false
-    for _, className in ipairs(classList) do if className == "Actor" then includesActor = true; break end end
-    if includesActor then classList = { "Actor" } end
+    local matches, total = 0, 0
+    local actors = Registry.GetAll()
+    local classList = classes or { "Actor" }
+    local includeAll = #classList == 0
     for _, className in ipairs(classList) do
-        local ok, actors = pcall(function() return FindAllOf(className) end)
-        if not ok then print("[PoppyCheats] Actor scan failed for class " .. tostring(className) .. "\n") end
-        if ok and actors then
-            for _, actor in pairs(actors) do
-                if valid(actor) then
-                    local key = actorKey(actor)
-                    if not seen[key] then
-                        seen[key] = true
-                        total = total + 1
-                        local nameOk, name = pcall(function() return actor:GetFullName() end)
-                        if nameOk and name then
-                            local include = not keywords or #keywords == 0
-                            if not include then
-                                local candidate = string.lower(name)
-                                for _, word in ipairs(keywords) do
-                                    if string.find(candidate, string.lower(tostring(word)), 1, true) then include = true; break end
-                                end
-                            end
-                            if include then
-                                matches = matches + 1
-                                if matches <= 300 then print("[PoppyCheats] Actor: " .. name .. "\n") end
-                            end
+        if className == "Actor" then includeAll = true; break end
+    end
+    local classObjects = {}
+    if not includeAll then
+        for _, className in ipairs(classList) do
+            local ok, class = pcall(function() return StaticFindObject("/Script/Engine." .. tostring(className)) end)
+            if ok and valid(class) then classObjects[#classObjects + 1] = class end
+        end
+    end
+    if not includeAll and #classObjects == 0 then
+        print("[PoppyCheats] Actor scan aborted: no requested class could be resolved\\n")
+        return 0, 0
+    end
+    for _, actor in ipairs(actors) do
+        if valid(actor) then
+            local inClass = includeAll
+            if not inClass then
+                for _, class in ipairs(classObjects) do
+                    local isOk, matchesClass = pcall(function() return actor:IsA(class) end)
+                    if isOk and matchesClass == true then inClass = true; break end
+                end
+            end
+            if inClass then
+                total = total + 1
+                local nameOk, name = pcall(function() return actor:GetFullName() end)
+                if nameOk and name then
+                    local include = not keywords or #keywords == 0
+                    if not include then
+                        local candidate = string.lower(name)
+                        for _, word in ipairs(keywords) do
+                            if string.find(candidate, string.lower(tostring(word)), 1, true) then include = true; break end
                         end
+                    end
+                    if include then
+                        matches = matches + 1
+                        if matches <= 300 then print("[PoppyCheats] Actor: " .. name .. "\\n") end
                     end
                 end
             end
         end
     end
-    print(string.format("[PoppyCheats] Actor scan: %d matches / %d unique valid objects (max 300 names listed)\n", matches, total))
+    print(string.format("[PoppyCheats] Actor scan: %d matches / %d cached objects (max 300 names listed)\\n", matches, total))
     return matches, total
 end
 
@@ -244,15 +256,13 @@ end
 function M.CountActors()
     local counts = {}
     for _, className in ipairs({ "Actor", "Pawn", "Character", "PlayerController", "PlayerCameraManager" }) do
-        local ok, actors = pcall(function() return FindAllOf(className) end)
-        local count = 0
-        if ok and actors then
-            for _, actor in pairs(actors) do if valid(actor) then count = count + 1 end end
-        end
+        local actors, ok = Registry.GetOfClass(className)
+        local count = ok and #actors or 0
         counts[className] = count
-        print(string.format("[PoppyCheats] %s: %d\n", className, count))
+        print(string.format("[PoppyCheats] %s: %d\\n", className, count))
     end
     return counts
 end
+
 
 return M
