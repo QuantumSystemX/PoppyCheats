@@ -1,7 +1,9 @@
 local M = {}
 
 local function valid(obj)
-    return obj ~= nil and obj.IsValid and obj:IsValid()
+    if obj == nil then return false end
+    local ok, result = pcall(function() return obj:IsValid() end)
+    return ok and result == true
 end
 
 local function lower(value)
