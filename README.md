@@ -2,50 +2,89 @@
 
 In-game single-player mod for **Poppy Playtime Chapter 1 (Steam)**.
 
-## Version 0.1.1
+## Version 0.1.2
 
-This repository uses UE4SS as the Unreal Engine integration layer. UE4SS provides the injected runtime DLL; PoppyCheats is the Lua mod loaded by that runtime. This avoids shipping a standalone DLL with no game-specific Unreal bindings.
+PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod scripts provide game-specific features. The F4 panel uses the separate ModMenu shared framework.
 
-### Included in this development build
+## Menu and feature inventory
 
-- F4 in-game menu (ModMenu framework)
-- God Mode: blocks standard Unreal damage and disables normal damage reception on the current player pawn
-- Fly / No Clip: disables pawn collision and switches CharacterMovement to Flying
-- Super Speed: multiplies walk and fly speeds by 3
-- Save Position / Teleport to Saved Position
-- Pacify Huggy Wuggy: disables collision for matching enemy pawn/character actors
-- Enemy scan and UE4SS log output
+### Player
+- God Mode: disables normal damage reception on the current player pawn and hooks standard Unreal damage events.
+- Refresh Player Reference: reacquires the currently possessed pawn.
 
-### Important limitations
+### Movement
+- Fly / No Clip: disables pawn collision and switches CharacterMovement to Flying.
+- Custom Speed: configurable multiplier from 0.5x to 10x.
+- Jump Height: multiplier based on the pawn's detected starting JumpZVelocity.
+- Gravity: multiplier based on the pawn's detected starting GravityScale.
+- Air Control: configurable CharacterMovement value.
+- Individual reset buttons and a global movement reset.
 
-- God Mode cannot guarantee protection from scripted death sequences or direct level transitions.
-- Enemy matching currently targets names containing Huggy or Wuggy; helper actors are filtered to reduce puzzle breakage.
-- Infinite stamina is not included: the presence and property name of a stamina system in Chapter 1 have not been verified.
-- Teleport and movement properties are guarded at runtime, but must be validated against the installed game build.
-- The menu requires the separate ModMenu shared framework.
-- This is a UE4SS Lua mod, not a standalone PoppyCheats.dll. UE4SS supplies the injected DLL runtime.
+### Camera
+- Field of View: adjustable from 50 to 130 degrees, with a reset to 90.
+
+### Teleport
+- Save current position.
+- Edit X / Y / Z coordinates.
+- Teleport to coordinates.
+- Return to the saved position.
+
+### Enemies
+- Pacify Huggy Wuggy: disables collision for actors whose object names contain Huggy or Wuggy.
+- Scan matching Pawn / Character objects and log their full names.
+
+### GrabPack
+- Read-only actor-name scan for GrabPack / Hand candidates. No ability unlock is claimed until the actual Chapter 1 implementation is identified.
+
+### World
+- Read-only world actor count diagnostic. Global time scale, checkpoint manipulation and puzzle bypass are not enabled until target-specific classes and state variables are confirmed.
+
+### Settings / Info
+- Reset movement modifiers.
+- Runtime and safety notes.
 
 ## Dependencies
 
-1. RE-UE4SS 4.0.0 (or a compatible build): https://github.com/UE4SS-RE/RE-UE4SS/releases
-2. ModMenu shared runtime (MIT): https://github.com/mattdavida/ue4ss-ModMenu/releases
+1. RE-UE4SS 4.0.0 or a compatible build: https://github.com/UE4SS-RE/RE-UE4SS/releases
+2. ModMenu shared runtime: https://github.com/mattdavida/ue4ss-ModMenu/releases
 
-Install UE4SS into the game's Poppy Playtime\Binaries\Win64 folder beside Poppy_Playtime-Win64-Shipping.exe. Install the ModMenu release archive into Binaries\Win64\Mods\ so that Mods\shared\ModMenu\ModMenu.lua exists.
+Install UE4SS into the game's Poppy Playtime\Binaries\Win64 folder beside Poppy_Playtime-Win64-Shipping.exe.
 
-Copy this repository's Mods\PoppyCheats folder into Binaries\Win64\Mods\PoppyCheats. Add PoppyCheats : 1 to the existing Binaries\Win64\Mods\mods.txt. Do not overwrite other entries in mods.txt.
+Extract the ModMenu release archive into Binaries\Win64\Mods. It must provide Mods\shared\ModMenu\ModMenu.lua.
 
-## Build / package
+Copy this repository's Mods\PoppyCheats folder into Binaries\Win64\Mods\PoppyCheats. Add PoppyCheats : 1 to the existing Binaries\Win64\Mods\mods.txt. Do not overwrite existing entries.
 
-The Lua mod does not need CMake compilation. The legacy CMake target remains a native bootstrap experiment and is not the runtime required by this UE4SS-based mod. The game integration is performed by UE4SS.
+## Important limitations
+
+- Runtime behavior has not yet been tested against the installed Chapter 1 build.
+- The ModMenu framework and UE4SS versions must be mutually compatible.
+- God Mode may not stop scripted death sequences or direct fail-state triggers.
+- No Clip can bypass puzzle triggers and may strand the player; turn it off before scripted sequences.
+- Speed, jump, gravity and air-control settings depend on the target pawn exposing the standard CharacterMovement component and properties.
+- Teleport uses Unreal world coordinates and may place the player inside geometry.
+- FOV control depends on the standard PlayerCameraManager being available.
+- Enemy matching intentionally remains narrow until actual actor names are confirmed.
+- GrabPack and world scans are read-only diagnostics, not unlock cheats.
+- Infinite stamina is not included because the Chapter 1 stamina implementation has not been verified.
+- Settings are session-only in this development version.
+
+## Native CMake target
+
+PoppyCheatsBootstrap is a diagnostic native DLL experiment only. It is not the game integration runtime and is not required for this UE4SS Lua mod. Do not inject the bootstrap DLL as a replacement for UE4SS.
 
 ## Project status
 
-- [x] Repository structure and UE4SS integration approach
-- [x] F4 menu layout and feature registration
-- [x] Player feature module
-- [x] Enemy pacification module
-- [ ] Validate UE4SS compatibility against the user's installed Chapter 1 build
-- [ ] Confirm actual Huggy actor names from runtime log
-- [ ] Add further game-specific features after actor/property discovery
+- [x] UE4SS-based mod structure
+- [x] F4 ModMenu host with tabs
+- [x] Player and movement controls
+- [x] Camera FOV control
+- [x] Coordinate teleport and saved position
+- [x] Huggy/Wuggy collision pacification
+- [x] GrabPack/world read-only diagnostics
+- [ ] Verify menu input and panel rendering in Chapter 1
+- [ ] Verify player movement and camera property compatibility
+- [ ] Confirm real enemy class names and refine detection
+- [ ] Map GrabPack abilities and puzzle state variables
+- [ ] Add persistent settings after validating the configuration store
 
-All runtime behavior remains unverified until tested in the target game.
+All game-side behavior remains unverified until run in the target game.
