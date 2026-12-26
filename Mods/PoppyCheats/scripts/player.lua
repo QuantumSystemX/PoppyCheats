@@ -54,8 +54,12 @@ function M.ApplyGodMode(pawn, enabled)
                 end
                 saved.canBeDamaged = original
             end
+            local previous = pawn.bCanBeDamaged
             pawn.bCanBeDamaged = false
-            if pawn.bCanBeDamaged ~= false then error("God Mode did not disable standard damage") end
+            if pawn.bCanBeDamaged ~= false then
+                pcall(function() pawn.bCanBeDamaged = previous end)
+                error("God Mode did not disable standard damage; rollback attempted")
+            end
         elseif saved.canBeDamaged ~= nil then
             pawn.bCanBeDamaged = saved.canBeDamaged
             if pawn.bCanBeDamaged ~= saved.canBeDamaged then error("original damage state was not restored") end
@@ -63,7 +67,7 @@ function M.ApplyGodMode(pawn, enabled)
         end
     end)
     if ok then godModeEnabled = enabled end
-    if not ok then print("[PoppyCheats] God Mode error: " .. tostring(err) .. "\n") end
+    if not ok then print("[PoppyCheats] God Mode error: " .. tostring(err) .. "\\n") end
     return ok
 end
 
@@ -80,16 +84,20 @@ function M.ApplyNoClip(pawn, enabled)
         if enabled then
             if saved.collision == nil then
                 local collision = pawn:GetActorEnableCollision()
-                if collision == nil then error("cannot read original collision state") end
-                saved.collision = collision == true
+                if type(collision) ~= "boolean" then error("cannot read boolean original collision state") end
+                saved.collision = collision
             end
             if saved.mode == nil then
                 local mode = movement.MovementMode
-                if mode == nil then error("cannot read original movement mode") end
+                if not finite(mode) or mode % 1 ~= 0 or mode < 0 or mode > 6 then
+                    error("original movement mode is outside the known Unreal movement enum")
+                end
                 local customMode = 0
                 if mode == 6 then
                     customMode = movement.CustomMovementMode
-                    if customMode == nil then error("cannot read original custom movement sub-mode") end
+                    if not finite(customMode) or customMode % 1 ~= 0 or customMode < 0 or customMode > 255 then
+                        error("cannot read valid original custom movement sub-mode")
+                    end
                 end
                 saved.mode, saved.customMode = mode, customMode
             end
@@ -221,11 +229,16 @@ function M.SetMovementValue(pawn, property, value)
             if not finite(original) then error("numeric property unavailable: " .. property) end
             saved[key] = original
         end
+        local previous = target[property]
+        if not finite(previous) then error("current numeric property unavailable: " .. property) end
         target[property] = value
         local applied = target[property]
-        if not finite(applied) or math.abs(applied - value) > 0.001 then error("engine did not apply " .. property) end
+        if not finite(applied) or math.abs(applied - value) > 0.001 then
+            pcall(function() target[property] = previous end)
+            error("engine did not apply " .. property .. "; rollback attempted")
+        end
     end)
-    if not ok then print("[PoppyCheats] " .. property .. " error: " .. tostring(err) .. "\n") end
+    if not ok then print("[PoppyCheats] " .. property .. " error: " .. tostring(err) .. "\\n") end
     return ok
 end
 
@@ -245,13 +258,18 @@ function M.SetMovementMultiplier(pawn, property, multiplier)
             if not finite(original) then error("numeric property unavailable or non-finite: " .. property) end
             saved[key] = original
         end
+        local previous = target[property]
+        if not finite(previous) then error("current numeric property unavailable: " .. property) end
         local desired = saved[key] * multiplier
         if not finite(desired) or math.abs(desired) > 10000000 then error("computed movement value is outside safe engine range") end
         target[property] = desired
         local applied = target[property]
-        if not finite(applied) or math.abs(applied - desired) > 0.001 then error("engine did not apply " .. property .. " multiplier") end
+        if not finite(applied) or math.abs(applied - desired) > 0.001 then
+            pcall(function() target[property] = previous end)
+            error("engine did not apply " .. property .. " multiplier; rollback attempted")
+        end
     end)
-    if not ok then print("[PoppyCheats] " .. property .. " multiplier error: " .. tostring(err) .. "\n") end
+    if not ok then print("[PoppyCheats] " .. property .. " multiplier error: " .. tostring(err) .. "\\n") end
     return ok
 end
 
@@ -280,9 +298,17 @@ function M.Teleport(pawn, x, y, z)
     if not valid(pawn) or not finite(x) or not finite(y) or not finite(z)
         or math.abs(x) > 10000000 or math.abs(y) > 10000000 or math.abs(z) > 10000000 then return false end
     local ok, result = pcall(function()
-        return pawn:K2_SetActorLocation({ X = x, Y = y, Z = z }, false, {}, true)
+        local moved = pawn:K2_SetActorLocation({ X = x, Y = y, Z = z }, false, {}, true)
+        if moved ~= true then error("engine did not confirm teleport") end
+        local actual = pawn:K2_GetActorLocation()
+        if not actual or not finite(actual.X) or not finite(actual.Y) or not finite(actual.Z)
+            or math.abs(actual.X - x) > 1.0 or math.abs(actual.Y - y) > 1.0
+            or math.abs(actual.Z - z) > 1.0 then
+            error("actual position does not match requested teleport destination")
+        end
+        return true
     end)
-    if not ok then print("[PoppyCheats] Teleport error: " .. tostring(result) .. "\n"); return false end
+    if not ok then print("[PoppyCheats] Teleport error: " .. tostring(result) .. "\\n"); return false end
     return result == true
 end
 
