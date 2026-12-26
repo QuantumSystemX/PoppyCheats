@@ -2,7 +2,7 @@
 
 In-game single-player mod for **Poppy Playtime Chapter 1 (Steam)**.
 
-## Version 0.1.8
+## Version 0.1.9
 
 PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod scripts provide game-specific features. The F4 panel uses the separate ModMenu shared framework.
 
@@ -127,3 +127,22 @@ PoppyCheatsBootstrap is a diagnostic native DLL experiment only. It is not the g
 - [ ] Add persistent settings after validating the configuration store
 
 All game-side behavior remains unverified until run in the target game.
+
+
+## Cross-chapter expansion catalog (0.1.9)
+
+The new **Expansions** tab catalogs planned hands from Chapters 2–5 and locations from Chapters 2–5. It is intentionally metadata-only at this stage: it does not claim that those hands, assets or maps are playable in Chapter 1.
+
+### Planned GrabPack additions
+- Chapter 2: Green Hand — stored electrical charge and grapple/swing behavior.
+- Chapter 3: Purple Rocket Hand — launch from purple jump pads; Orange Flare Hand — flare illumination and supported interactions.
+- Chapter 4: Omni-Hand — compatible high-security scanners.
+- Chapter 5: Pressure Hand and Conduct Hand — pressure and electrical interaction concepts.
+
+### Planned map packs
+- Chapter 2: Game Station, Musical Memory, Wack-a-Wuggy.
+- Chapter 3: Playcare, Home Sweet Home, School, Playhouse.
+- Chapter 4: Safe Haven, Prison.
+- Chapter 5: chapter areas to be identified from the installed game assets.
+
+**Porting limitation:** UE4SS Lua scripting can inspect and manipulate objects already available to the running game, but a new chapter map is a cooked Unreal level package with dependencies. Loading a level from another separately packaged game is not achieved by adding a Lua map name. It requires compatible assets, package mounting, dependency resolution, and a tested level-loading implementation. The catalog therefore marks these entries as pending rather than presenting fake teleport buttons. No proprietary game assets are bundled.
