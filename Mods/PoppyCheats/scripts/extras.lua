@@ -34,6 +34,7 @@ end
 function M.SetPlayerHidden(pawn, hidden)
     if not valid(pawn) or type(hidden) ~= "boolean" then return false end
     local key = actorKey(pawn)
+    local partial = false
     local ok, err = pcall(function()
         if hidden then
             if visibilityOriginal[key] == nil then
@@ -43,10 +44,20 @@ function M.SetPlayerHidden(pawn, hidden)
             end
             local previousOk, previous = pcall(function() return pawn.bHidden end)
             if not previousOk or type(previous) ~= "boolean" then error("cannot read current visibility for rollback") end
-            pawn:SetActorHiddenInGame(true)
-            if pawn.bHidden ~= true then
-                pcall(function() pawn:SetActorHiddenInGame(previous) end)
-                error("engine did not apply hidden state")
+            local applyOk, applyErr = pcall(function()
+                pawn:SetActorHiddenInGame(true)
+                if pawn.bHidden ~= true then error("engine did not apply hidden state") end
+            end)
+            if not applyOk then
+                local rollbackOk = pcall(function()
+                    pawn:SetActorHiddenInGame(previous)
+                    if pawn.bHidden ~= previous then error("visibility rollback was not confirmed") end
+                end)
+                if not rollbackOk then
+                    partial = true
+                    error("visibility setter failed and rollback failed: " .. tostring(applyErr))
+                end
+                error("visibility setter failed; previous state restored: " .. tostring(applyErr))
             end
         else
             local original = visibilityOriginal[key]
@@ -58,12 +69,13 @@ function M.SetPlayerHidden(pawn, hidden)
         end
     end)
     if not ok then print("[PoppyCheats] Player visibility error: " .. tostring(err) .. "\n") end
-    return ok
+    return ok or partial
 end
 
 function M.SetPlayerCollision(pawn, enabled)
     if not valid(pawn) or type(enabled) ~= "boolean" then return false end
     local key = actorKey(pawn)
+    local partial = false
     local ok, err = pcall(function()
         if enabled then
             local original = collisionOriginal[key]
@@ -80,15 +92,25 @@ function M.SetPlayerCollision(pawn, enabled)
             end
             local previous = pawn:GetActorEnableCollision()
             if type(previous) ~= "boolean" then error("cannot read current collision for rollback") end
-            pawn:SetActorEnableCollision(false)
-            if pawn:GetActorEnableCollision() ~= false then
-                pcall(function() pawn:SetActorEnableCollision(previous) end)
-                error("engine did not disable collision")
+            local applyOk, applyErr = pcall(function()
+                pawn:SetActorEnableCollision(false)
+                if pawn:GetActorEnableCollision() ~= false then error("engine did not disable collision") end
+            end)
+            if not applyOk then
+                local rollbackOk = pcall(function()
+                    pawn:SetActorEnableCollision(previous)
+                    if pawn:GetActorEnableCollision() ~= previous then error("collision rollback was not confirmed") end
+                end)
+                if not rollbackOk then
+                    partial = true
+                    error("collision setter failed and rollback failed: " .. tostring(applyErr))
+                end
+                error("collision setter failed; previous state restored: " .. tostring(applyErr))
             end
         end
     end)
     if not ok then print("[PoppyCheats] Player collision error: " .. tostring(err) .. "\n") end
-    return ok
+    return ok or partial
 end
 
 function M.TeleportForward(pawn, distance)
@@ -292,6 +314,7 @@ end
 function M.SetPlayerScale(pawn, scale)
     if not valid(pawn) or not finite(scale) or scale < 0.05 or scale > 10 then return false end
     local key = actorKey(pawn)
+    local partial = false
     local ok, err = pcall(function()
         if scaleOriginal[key] == nil then
             local original = pawn:GetActorScale3D()
@@ -310,10 +333,15 @@ function M.SetPlayerScale(pawn, scale)
             or math.abs(x) > 10000000 or math.abs(y) > 10000000 or math.abs(z) > 10000000 then
             error("computed actor scale is outside safe engine range")
         end
-        pawn:SetActorScale3D({ X = x, Y = y, Z = z })
-        local applied = pawn:GetActorScale3D()
-        if not applied or not finite(applied.X) or not finite(applied.Y) or not finite(applied.Z)
-            or math.abs(applied.X - x) > 0.001 or math.abs(applied.Y - y) > 0.001 or math.abs(applied.Z - z) > 0.001 then
+        local applyOk, applyErr = pcall(function()
+            pawn:SetActorScale3D({ X = x, Y = y, Z = z })
+            local applied = pawn:GetActorScale3D()
+            if not applied or not finite(applied.X) or not finite(applied.Y) or not finite(applied.Z)
+                or math.abs(applied.X - x) > 0.001 or math.abs(applied.Y - y) > 0.001 or math.abs(applied.Z - z) > 0.001 then
+                error("engine did not apply player scale")
+            end
+        end)
+        if not applyOk then
             local rollbackOk = pcall(function()
                 pawn:SetActorScale3D(previous)
                 local restored = pawn:GetActorScale3D()
@@ -323,12 +351,15 @@ function M.SetPlayerScale(pawn, scale)
                     error("scale rollback was not confirmed")
                 end
             end)
-            if not rollbackOk then error("engine did not apply player scale and rollback failed") end
-            error("engine did not apply player scale; previous scale restored")
+            if not rollbackOk then
+                partial = true
+                error("scale setter failed and rollback failed: " .. tostring(applyErr))
+            end
+            error("scale setter failed; previous scale restored: " .. tostring(applyErr))
         end
     end)
     if not ok then print("[PoppyCheats] Scale error: " .. tostring(err) .. "\n") end
-    return ok
+    return ok or partial
 end
 
 function M.ResetPlayerScale(pawn)
