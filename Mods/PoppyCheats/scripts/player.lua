@@ -291,7 +291,7 @@ local function fovTarget(controller, pawnOverride)
             if componentOk and valid(component) then
                 local valueOk, current = pcall(function() return component.FieldOfView end)
                 if valueOk and finite(current) and current >= 1 and current <= 179 then
-                    return component, "FieldOfView"
+                    return component, "FieldOfView", false
                 end
             end
         end
@@ -302,7 +302,7 @@ local function fovTarget(controller, pawnOverride)
     if cameraOk and valid(camera) then
         local valueOk, current = pcall(function() return camera.DefaultFOV end)
         if valueOk and finite(current) and current >= 1 and current <= 179 then
-            return camera, "DefaultFOV"
+            return camera, "DefaultFOV", true
         end
     end
     return nil, nil
@@ -311,7 +311,7 @@ end
 function M.SetFOV(controller, value, pawnOverride)
     if not valid(controller) or not finite(value) or value < 1 or value > 179 then return false end
     local ok, err = pcall(function()
-        local target, property = fovTarget(controller, pawnOverride)
+        local target, property, usingDefaultFOV = fovTarget(controller, pawnOverride)
         if not valid(target) or not property then error("no reflected CameraComponent.FieldOfView or PlayerCameraManager.DefaultFOV") end
         local key = keyFor(controller)
         local saved = originalFOV[key]
@@ -331,6 +331,7 @@ function M.SetFOV(controller, value, pawnOverride)
         target[property] = value
         local applied = target[property]
         if not finite(applied) or math.abs(applied - value) > 0.1 then error("engine did not apply requested FOV property") end
+        if usingDefaultFOV then print("[PoppyCheats] Warning: no CameraComponent found; PlayerCameraManager.DefaultFOV changed, but active view FOV may be controlled elsewhere.\\n") end
     end)
     if not ok then print("[PoppyCheats] FOV error: " .. tostring(err) .. "\n") end
     return ok
