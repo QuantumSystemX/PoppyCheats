@@ -9,7 +9,7 @@ local Expansions = require("expansions")
 local state = {
     godMode = false, noClip = false, speedEnabled = false, speedMultiplier = 3.0,
     jumpMultiplier = 1.0, gravityMultiplier = 1.0, airControl = 0.5, airControlSet = false, infiniteJump = false,
-    fov = 90.0, noMonsters = false, savedLocation = nil,
+    fov = 90.0, fovSet = false, noMonsters = false, savedLocation = nil,
     teleportX = 0.0, teleportY = 0.0, teleportZ = 0.0, playerScale = 1.0, playerCollisionDisabled = false,
     playerHidden = false, enemiesHidden = false, enemiesFrozen = false,
 }
@@ -178,7 +178,9 @@ ModMenu.Register({ id = "Camera", title = "Camera", tab = "Camera", items = {
     { type = "number", id = "fov", label = "Field of View", default = 90.0, min = 50.0, max = 130.0,
       onChange = function(v)
           local previous = state.fov
-          if safeApply("FOV", function() return Player.SetFOV(getController(), v) end) then state.fov = v
+          if safeApply("FOV", function() return Player.SetFOV(getController(), v) end) then
+              state.fov = v
+              state.fovSet = true
           else ModMenu.Set("Camera", "fov", previous) end
       end },
     { type = "button", id = "resetFov", label = "Reset FOV",
@@ -186,6 +188,7 @@ ModMenu.Register({ id = "Camera", title = "Camera", tab = "Camera", items = {
           local ok, original = pcall(function() return Player.ResetFOV(getController()) end)
           if ok and type(original) == "number" then
               state.fov = original
+              state.fovSet = false
               ModMenu.Set("Camera", "fov", original)
           elseif not ok or original == false then
               log("FOV reset failed")
@@ -444,6 +447,7 @@ local function applyPlayerState(pawn)
         apply("Player visibility", state.playerHidden, function() return Extras.SetPlayerHidden(pawn, true) end)
         apply("Player collision", state.playerCollisionDisabled, function() return Extras.SetPlayerCollision(pawn, false) end)
         apply("Player scale", state.playerScale ~= 1.0, function() return Extras.SetPlayerScale(pawn, state.playerScale) end)
+        apply("FOV", state.fovSet, function() return Player.SetFOV(getController(), state.fov) end)
         if #failures > 0 then log("Pawn state partially reapplied; failed: " .. table.concat(failures, ", ")) end
     end)
     if not ok then log("Pawn state reapply failed: " .. tostring(err)) end
