@@ -133,12 +133,16 @@ function controller:GetAddress() return self.address end
 
 check(Player.SetCurrentPawn(pawn) == true, "valid pawn can be stored")
 check(Player.GetCurrentPawn() == pawn, "stored pawn can be retrieved")
+check(Player.ApplyGodMode(pawn, 1) == false, "God Mode rejects numeric toggle input")
+check(pawn.bCanBeDamaged == true, "invalid God Mode input leaves damage flag unchanged")
 check(Player.ApplyGodMode(pawn, true) == true, "God Mode applies")
 check(pawn.bCanBeDamaged == false, "God Mode disables standard damage")
 check(Player.ApplyGodMode(pawn, false) == true, "God Mode restores")
 check(pawn.bCanBeDamaged == true, "God Mode restores original damage flag")
 
 local originalMode = pawn.CharacterMovement.MovementMode
+check(Player.ApplyNoClip(pawn, 0) == false, "No Clip rejects numeric toggle input")
+check(pawn.collision == true, "invalid No Clip input leaves collision unchanged")
 check(Player.ApplyNoClip(pawn, true) == true, "No Clip applies")
 check(pawn.collision == false, "No Clip disables actor collision")
 check(pawn.CharacterMovement.MovementMode == 5, "No Clip switches to Flying")
@@ -167,6 +171,7 @@ pawn.CharacterMovement.failModes = nil
 check(Player.ApplyNoClip(pawn, false) == true, "No Clip can retry incomplete movement restoration")
 check(pawn.CharacterMovement.MovementMode == 1, "No Clip retry restores the original movement mode")
 
+check(Player.ApplySpeed(pawn, 1, 3) == false, "speed rejects numeric toggle input")
 check(Player.ApplySpeed(pawn, true, 3) == true, "custom speed applies")
 check(pawn.CharacterMovement.MaxWalkSpeed == 600, "walk speed multiplier uses original baseline")
 check(pawn.CharacterMovement.MaxFlySpeed == 1200, "fly speed multiplier uses original baseline")
