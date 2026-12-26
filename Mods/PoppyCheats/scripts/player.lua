@@ -181,10 +181,12 @@ function M.ResetFOV(controller)
         if original ~= nil then
             camera:SetFOV(original)
             originalFOV[key] = nil
+            return original
         end
+        return nil
     end)
-    if not ok then print("[PoppyCheats] FOV reset error: " .. tostring(err) .. "\n") end
-    return ok
+    if not ok then print("[PoppyCheats] FOV reset error: " .. tostring(err) .. "\n"); return false end
+    return err
 end
 
 local damageHooksInstalled = false
