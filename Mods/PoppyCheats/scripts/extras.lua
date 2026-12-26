@@ -186,6 +186,11 @@ function M.SetPlayerScale(pawn, scale)
         local x, y, z = original.X * scale, original.Y * scale, original.Z * scale
         if not finite(x) or not finite(y) or not finite(z) then error("computed actor scale is not finite") end
         pawn:SetActorScale3D({ X = x, Y = y, Z = z })
+        local applied = pawn:GetActorScale3D()
+        if not applied or not finite(applied.X) or not finite(applied.Y) or not finite(applied.Z)
+            or math.abs(applied.X - x) > 0.001 or math.abs(applied.Y - y) > 0.001 or math.abs(applied.Z - z) > 0.001 then
+            error("engine did not apply player scale")
+        end
     end)
     if not ok then print("[PoppyCheats] Scale error: " .. tostring(err) .. "\n") end
     return ok
@@ -198,6 +203,11 @@ function M.ResetPlayerScale(pawn)
     if not original then return true end
     local ok, err = pcall(function()
         pawn:SetActorScale3D({ X = original.X, Y = original.Y, Z = original.Z })
+        local restored = pawn:GetActorScale3D()
+        if not restored or math.abs(restored.X - original.X) > 0.001
+            or math.abs(restored.Y - original.Y) > 0.001 or math.abs(restored.Z - original.Z) > 0.001 then
+            error("engine did not restore player scale")
+        end
     end)
     if ok then scaleOriginal[key] = nil
     else print("[PoppyCheats] Scale reset error: " .. tostring(err) .. "\n") end
