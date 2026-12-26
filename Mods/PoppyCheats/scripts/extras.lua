@@ -3,6 +3,10 @@ local visibilityOriginal = {}
 local collisionOriginal = {}
 local scaleOriginal = {}
 
+local function finite(value)
+    return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
+end
+
 local function actorKey(actor)
     local ok, address = pcall(function() return actor:GetAddress() end)
     return ok and tostring(address) or tostring(actor)
@@ -61,7 +65,7 @@ function M.SetPlayerCollision(pawn, enabled)
 end
 
 function M.TeleportForward(pawn, distance)
-    if not valid(pawn) then return false end
+    if not valid(pawn) or not finite(distance) or math.abs(distance) > 100000 then return false end
     local ok, err = pcall(function()
         local location = pawn:K2_GetActorLocation()
         local forward = pawn:GetActorForwardVector()
@@ -71,39 +75,44 @@ function M.TeleportForward(pawn, distance)
             Z = location.Z + forward.Z * distance
         }
         local moved = pawn:K2_SetActorLocation(target, false, {}, true)
-        if moved == false then error("engine rejected destination") end
+        if moved ~= true then error("engine did not confirm destination") end
     end)
     if not ok then print("[PoppyCheats] Forward teleport error: " .. tostring(err) .. "\n") end
     return ok
 end
 
 function M.ScanActors(keywords, classes)
-    local matches, total = 0, 0
-    for _, className in ipairs(classes or { "Actor", "Pawn", "Character" }) do
+    local matches, total, seen = 0, 0, {}
+    local classList = classes or { "Actor", "Pawn", "Character" }
+    for _, className in ipairs(classList) do
         local ok, actors = pcall(function() return FindAllOf(className) end)
         if ok and actors then
             for _, actor in pairs(actors) do
                 if valid(actor) then
-                    total = total + 1
-                    local nameOk, name = pcall(function() return actor:GetFullName() end)
-                    if nameOk and name then
-                        local include = not keywords or #keywords == 0
-                        if not include then
-                            local lower = string.lower(name)
-                            for _, word in ipairs(keywords) do
-                                if string.find(lower, string.lower(word), 1, true) then include = true; break end
+                    local key = actorKey(actor)
+                    if not seen[key] then
+                        seen[key] = true
+                        total = total + 1
+                        local nameOk, name = pcall(function() return actor:GetFullName() end)
+                        if nameOk and name then
+                            local include = not keywords or #keywords == 0
+                            if not include then
+                                local candidate = string.lower(name)
+                                for _, word in ipairs(keywords) do
+                                    if string.find(candidate, string.lower(tostring(word)), 1, true) then include = true; break end
+                                end
                             end
-                        end
-                        if include then
-                            matches = matches + 1
-                            print("[PoppyCheats] Actor: " .. name .. "\n")
+                            if include then
+                                matches = matches + 1
+                                if matches <= 300 then print("[PoppyCheats] Actor: " .. name .. "\\n") end
+                            end
                         end
                     end
                 end
             end
         end
     end
-    print(string.format("[PoppyCheats] Actor scan: %d matches / %d valid objects\n", matches, total))
+    print(string.format("[PoppyCheats] Actor scan: %d matches / %d unique valid objects (max 300 names listed)\\n", matches, total))
     return matches, total
 end
 
@@ -145,23 +154,27 @@ function M.ResetPlayerRotation(pawn)
     if not valid(pawn) then return false end
     local ok, err = pcall(function()
         local current = pawn:K2_GetActorRotation()
-        pawn:K2_SetActorRotation({ Pitch = 0.0, Yaw = current.Yaw, Roll = 0.0 }, false)
+        if not current or not finite(current.Yaw) then error("current yaw unavailable") end
+        local changed = pawn:K2_SetActorRotation({ Pitch = 0.0, Yaw = current.Yaw, Roll = 0.0 }, false)
+        if changed == false then error("engine rejected rotation") end
     end)
     if not ok then print("[PoppyCheats] Rotation reset error: " .. tostring(err) .. "\\n") end
     return ok
 end
 
 function M.SetPlayerScale(pawn, scale)
-    if not valid(pawn) or type(scale) ~= "number" or scale ~= scale or scale == math.huge or scale == -math.huge or scale <= 0 then return false end
+    if not valid(pawn) or not finite(scale) or scale < 0.05 or scale > 10 then return false end
     local key = actorKey(pawn)
     local ok, err = pcall(function()
         if scaleOriginal[key] == nil then
             local original = pawn:GetActorScale3D()
-            if not original then error("cannot read original actor scale") end
+            if not original or not finite(original.X) or not finite(original.Y) or not finite(original.Z) then error("cannot read finite original actor scale") end
             scaleOriginal[key] = { X = original.X, Y = original.Y, Z = original.Z }
         end
         local original = scaleOriginal[key]
-        pawn:SetActorScale3D({ X = original.X * scale, Y = original.Y * scale, Z = original.Z * scale })
+        local x, y, z = original.X * scale, original.Y * scale, original.Z * scale
+        if not finite(x) or not finite(y) or not finite(z) then error("computed actor scale is not finite") end
+        pawn:SetActorScale3D({ X = x, Y = y, Z = z })
     end)
     if not ok then print("[PoppyCheats] Scale error: " .. tostring(err) .. "\n") end
     return ok
@@ -181,7 +194,7 @@ function M.ResetPlayerScale(pawn)
 end
 
 function M.SetActorTick(actor, enabled)
-    if not valid(actor) then return false end
+    if not valid(actor) or type(enabled) ~= "boolean" then return false end
     local ok, err = pcall(function() actor:SetActorTickEnabled(enabled == true) end)
     if not ok then print("[PoppyCheats] Actor tick error: " .. tostring(err) .. "\\n") end
     return ok
