@@ -186,7 +186,7 @@ function M.SetPacified(value)
             local rollbackComplete = rollbackNewEntries(previouslyTracked, tracked, function(actor, state)
                 return setActor(actor, state)
             end)
-            enabled = rollbackComplete and previous or true
+            if rollbackComplete then enabled = previous else enabled = true end
             if not rollbackComplete then
                 print("[PoppyCheats] Pacify partially applied; retained tracking and kept the toggle armed.\\n")
                 return true
@@ -260,7 +260,7 @@ function M.SetAllHidden(value)
     local rollbackComplete = rollbackNewEntries(before, visibilitySaved, function(actor, state)
         return M.SetHiddenActor(actor, state)
     end)
-    hidden = rollbackComplete and previous or true
+    if rollbackComplete then hidden = previous else hidden = true end
     if not rollbackComplete then
         print("[PoppyCheats] Visibility partially applied; retained tracking and kept the toggle armed.\\n")
         return true
@@ -306,7 +306,7 @@ function M.SetAllFrozen(value)
     local rollbackComplete = rollbackNewEntries(before, tickSaved, function(actor, state)
         return M.SetFrozenActor(actor, state)
     end)
-    frozen = rollbackComplete and previous or true
+    if rollbackComplete then frozen = previous else frozen = true end
     if not rollbackComplete then
         print("[PoppyCheats] Freeze partially applied; retained tracking and kept the toggle armed.\\n")
         return true
