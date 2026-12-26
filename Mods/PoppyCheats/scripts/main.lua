@@ -455,10 +455,19 @@ end
 
 local hookOk, hookErr = pcall(function()
     local preId, postId = RegisterHook("/Script/Engine.PlayerController:ClientRestart", function(Context, NewPawn)
-        local ok, pawn = pcall(function()
-            return NewPawn and NewPawn.get and NewPawn:get() or getPawn()
+        local paramOk, newPawn = pcall(function()
+            return NewPawn and NewPawn.get and NewPawn:get() or nil
         end)
-        if ok then applyPlayerState(pawn) end
+        if not paramOk then log("ClientRestart pawn parameter read failed: " .. tostring(newPawn)) end
+        local queueOk, queueErr = pcall(function()
+            -- UE4SS hook callbacks are not guaranteed to execute on the game thread.
+            -- Queue UObject reads/writes after the possession function has completed.
+            ExecuteInGameThread(function()
+                if not paramOk or not valid(newPawn) then newPawn = getPawn() end
+                applyPlayerState(newPawn)
+            end)
+        end)
+        if not queueOk then log("Could not queue respawn state reapply: " .. tostring(queueErr)) end
     end)
     if preId == nil and postId == nil then log("ClientRestart hook did not return hook IDs") end
 end)
