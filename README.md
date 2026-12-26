@@ -18,6 +18,7 @@ PoppyCheats is a UE4SS Lua mod. UE4SS supplies the injected runtime DLL; the mod
 - Jump Height: multiplier based on the pawn's detected starting JumpZVelocity.
 - Gravity: multiplier based on the pawn's detected starting GravityScale.
 - Air Control: configurable CharacterMovement value.
+- Infinite / Multi Jump: raises JumpMaxCount to 99; restores the detected original value when disabled.
 - Individual reset buttons and a global movement reset.
 
 ### Camera
@@ -77,6 +78,7 @@ PoppyCheatsBootstrap is a diagnostic native DLL experiment only. It is not the g
 - [x] UE4SS-based mod structure
 - [x] F4 ModMenu host with tabs
 - [x] Player and movement controls
+- [x] Infinite / multi-jump option
 - [x] Camera FOV control
 - [x] Coordinate teleport and saved position
 - [x] Huggy/Wuggy collision pacification
