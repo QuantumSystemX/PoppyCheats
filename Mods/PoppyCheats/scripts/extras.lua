@@ -29,10 +29,12 @@ function M.SetPlayerHidden(pawn, hidden)
                 visibilityOriginal[key] = value == true
             end
             pawn:SetActorHiddenInGame(true)
+            if pawn:IsHidden() ~= true then error("engine did not apply hidden state") end
         else
             local original = visibilityOriginal[key]
             if original ~= nil then
                 pawn:SetActorHiddenInGame(original)
+                if pawn:IsHidden() ~= original then error("engine did not restore visibility") end
                 visibilityOriginal[key] = nil
             end
         end
@@ -49,6 +51,7 @@ function M.SetPlayerCollision(pawn, enabled)
             local original = collisionOriginal[key]
             if original ~= nil then
                 pawn:SetActorEnableCollision(original)
+                if pawn:GetActorEnableCollision() ~= original then error("engine did not restore collision") end
                 collisionOriginal[key] = nil
             end
         else
@@ -58,6 +61,7 @@ function M.SetPlayerCollision(pawn, enabled)
                 collisionOriginal[key] = value == true
             end
             pawn:SetActorEnableCollision(false)
+            if pawn:GetActorEnableCollision() ~= false then error("engine did not disable collision") end
         end
     end)
     if not ok then print("[PoppyCheats] Player collision error: " .. tostring(err) .. "\n") end
