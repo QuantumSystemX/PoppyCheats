@@ -38,11 +38,15 @@ function M.SetPlayerHidden(pawn, hidden)
         if hidden then
             if visibilityOriginal[key] == nil then
                 local readOk, value = pcall(function() return pawn.bHidden end)
-                if not readOk or value == nil then error("cannot read original visibility: " .. tostring(value)) end
-                visibilityOriginal[key] = value == true
+                if not readOk or type(value) ~= "boolean" then error("cannot read original visibility") end
+                visibilityOriginal[key] = value
             end
+            local previous = pawn.bHidden
             pawn:SetActorHiddenInGame(true)
-            if pawn.bHidden ~= true then error("engine did not apply hidden state") end
+            if pawn.bHidden ~= true then
+                pcall(function() pawn:SetActorHiddenInGame(previous) end)
+                error("engine did not apply hidden state")
+            end
         else
             local original = visibilityOriginal[key]
             if original ~= nil then
@@ -52,7 +56,7 @@ function M.SetPlayerHidden(pawn, hidden)
             end
         end
     end)
-    if not ok then print("[PoppyCheats] Player visibility error: " .. tostring(err) .. "\n") end
+    if not ok then print("[PoppyCheats] Player visibility error: " .. tostring(err) .. "\\n") end
     return ok
 end
 
@@ -70,14 +74,18 @@ function M.SetPlayerCollision(pawn, enabled)
         else
             if collisionOriginal[key] == nil then
                 local readOk, value = pcall(function() return pawn:GetActorEnableCollision() end)
-                if not readOk or value == nil then error("cannot read original collision state: " .. tostring(value)) end
-                collisionOriginal[key] = value == true
+                if not readOk or type(value) ~= "boolean" then error("cannot read original collision state") end
+                collisionOriginal[key] = value
             end
+            local previous = pawn:GetActorEnableCollision()
             pawn:SetActorEnableCollision(false)
-            if pawn:GetActorEnableCollision() ~= false then error("engine did not disable collision") end
+            if pawn:GetActorEnableCollision() ~= false then
+                pcall(function() pawn:SetActorEnableCollision(previous) end)
+                error("engine did not disable collision")
+            end
         end
     end)
-    if not ok then print("[PoppyCheats] Player collision error: " .. tostring(err) .. "\n") end
+    if not ok then print("[PoppyCheats] Player collision error: " .. tostring(err) .. "\\n") end
     return ok
 end
 
@@ -99,8 +107,12 @@ function M.TeleportForward(pawn, distance)
         end
         local moved = pawn:K2_SetActorLocation(target, false, {}, true)
         if moved ~= true then error("engine did not confirm destination") end
+        local actual = pawn:K2_GetActorLocation()
+        if not actual or not finite(actual.X) or not finite(actual.Y) or not finite(actual.Z)
+            or math.abs(actual.X - target.X) > 1.0 or math.abs(actual.Y - target.Y) > 1.0
+            or math.abs(actual.Z - target.Z) > 1.0 then error("engine location does not match requested destination") end
     end)
-    if not ok then print("[PoppyCheats] Forward teleport error: " .. tostring(err) .. "\n") end
+    if not ok then print("[PoppyCheats] Forward teleport error: " .. tostring(err) .. "\\n") end
     return ok
 end
 
@@ -204,8 +216,13 @@ function M.ResetPlayerRotation(pawn)
         if not current or not finite(current.Yaw) then error("current yaw unavailable") end
         local changed = pawn:K2_SetActorRotation({ Pitch = 0.0, Yaw = current.Yaw, Roll = 0.0 }, false)
         if changed ~= true then error("engine did not confirm rotation") end
+        local restored = pawn:K2_GetActorRotation()
+        if not restored or not finite(restored.Pitch) or not finite(restored.Roll)
+            or math.abs(restored.Pitch) > 0.1 or math.abs(restored.Roll) > 0.1 then
+            error("pitch and roll did not reset")
+        end
     end)
-    if not ok then print("[PoppyCheats] Rotation reset error: " .. tostring(err) .. "\n") end
+    if not ok then print("[PoppyCheats] Rotation reset error: " .. tostring(err) .. "\\n") end
     return ok
 end
 
@@ -215,8 +232,14 @@ function M.SetPlayerScale(pawn, scale)
     local ok, err = pcall(function()
         if scaleOriginal[key] == nil then
             local original = pawn:GetActorScale3D()
-            if not original or not finite(original.X) or not finite(original.Y) or not finite(original.Z) then error("cannot read finite original actor scale") end
+            if not original or not finite(original.X) or not finite(original.Y) or not finite(original.Z) then
+                error("cannot read finite original actor scale")
+            end
             scaleOriginal[key] = { X = original.X, Y = original.Y, Z = original.Z }
+        end
+        local previous = pawn:GetActorScale3D()
+        if not previous or not finite(previous.X) or not finite(previous.Y) or not finite(previous.Z) then
+            error("cannot capture current actor scale for rollback")
         end
         local original = scaleOriginal[key]
         local x, y, z = original.X * scale, original.Y * scale, original.Z * scale
@@ -228,10 +251,11 @@ function M.SetPlayerScale(pawn, scale)
         local applied = pawn:GetActorScale3D()
         if not applied or not finite(applied.X) or not finite(applied.Y) or not finite(applied.Z)
             or math.abs(applied.X - x) > 0.001 or math.abs(applied.Y - y) > 0.001 or math.abs(applied.Z - z) > 0.001 then
-            error("engine did not apply player scale")
+            pcall(function() pawn:SetActorScale3D(previous) end)
+            error("engine did not apply player scale; previous scale rollback attempted")
         end
     end)
-    if not ok then print("[PoppyCheats] Scale error: " .. tostring(err) .. "\n") end
+    if not ok then print("[PoppyCheats] Scale error: " .. tostring(err) .. "\\n") end
     return ok
 end
 
@@ -243,20 +267,24 @@ function M.ResetPlayerScale(pawn)
     local ok, err = pcall(function()
         pawn:SetActorScale3D({ X = original.X, Y = original.Y, Z = original.Z })
         local restored = pawn:GetActorScale3D()
-        if not restored or math.abs(restored.X - original.X) > 0.001
+        if not restored or not finite(restored.X) or not finite(restored.Y) or not finite(restored.Z)
+            or math.abs(restored.X - original.X) > 0.001
             or math.abs(restored.Y - original.Y) > 0.001 or math.abs(restored.Z - original.Z) > 0.001 then
             error("engine did not restore player scale")
         end
     end)
     if ok then scaleOriginal[key] = nil
-    else print("[PoppyCheats] Scale reset error: " .. tostring(err) .. "\n") end
+    else print("[PoppyCheats] Scale reset error: " .. tostring(err) .. "\\n") end
     return ok
 end
 
 function M.SetActorTick(actor, enabled)
     if not valid(actor) or type(enabled) ~= "boolean" then return false end
-    local ok, err = pcall(function() actor:SetActorTickEnabled(enabled == true) end)
-    if not ok then print("[PoppyCheats] Actor tick error: " .. tostring(err) .. "\n") end
+    local ok, err = pcall(function()
+        actor:SetActorTickEnabled(enabled)
+        if actor:IsActorTickEnabled() ~= enabled then error("actor tick state did not change") end
+    end)
+    if not ok then print("[PoppyCheats] Actor tick error: " .. tostring(err) .. "\\n") end
     return ok
 end
 
@@ -264,12 +292,17 @@ function M.CountActors()
     local counts = {}
     for _, className in ipairs({ "Actor", "Pawn", "Character", "PlayerController", "PlayerCameraManager" }) do
         local actors, ok = Registry.GetOfClass(className)
-        local count = ok and #actors or 0
-        counts[className] = count
-        print(string.format("[PoppyCheats] %s: %d\n", className, count))
+        if ok then
+            counts[className] = #actors
+            print(string.format("[PoppyCheats] %s: %d\\n", className, #actors))
+        else
+            counts[className] = nil
+            print("[PoppyCheats] " .. className .. ": unavailable (class lookup failed)\\n")
+        end
     end
     return counts
 end
+
 
 
 return M
