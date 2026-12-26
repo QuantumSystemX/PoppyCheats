@@ -91,6 +91,20 @@ function M.SetMovementValue(pawn, property, value)
     return ok
 end
 
+function M.SetMovementMultiplier(pawn, property, multiplier)
+    if not valid(pawn) then pawn = currentPawn end
+    local movement = movementOf(pawn)
+    if not movement then return false end
+    local saved = savedFor(pawn)
+    local ok, err = pcall(function()
+        local key = "base_" .. property
+        if saved[key] == nil then saved[key] = movement[property] end
+        movement[property] = saved[key] * multiplier
+    end)
+    if not ok then print("[PoppyCheats] " .. property .. " multiplier error: " .. tostring(err) .. "\n") end
+    return ok
+end
+
 function M.ResetMovementValue(pawn, property)
     if not valid(pawn) then pawn = currentPawn end
     local movement = movementOf(pawn)
