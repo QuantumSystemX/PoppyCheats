@@ -1,22 +1,23 @@
 package.path = "Mods/PoppyCheats/scripts/?.lua;" .. package.path
 
-local callbacks = {}
+local listeners = {}
 local registry = { actors = {} }
 function registry.GetAll()
     if registry.fail then error("registry failure") end
     return registry.actors
 end
+function registry.OnNewActor(callback)
+    listeners[#listeners + 1] = callback
+    for _, actor in ipairs(registry.actors) do callback(actor) end
+    return true
+end
+function registry.AddActor(actor)
+    registry.actors[#registry.actors + 1] = actor
+    for _, callback in ipairs(listeners) do callback(actor) end
+end
 
 package.preload["actor_registry"] = function()
     return registry
-end
-
-NotifyOnNewObject = function(className, callback)
-    callbacks[className] = callback
-end
-
-ExecuteInGameThread = function(callback)
-    callback()
 end
 
 local assertions = 0
@@ -76,22 +77,22 @@ local function makeActor(name, opts)
 end
 
 local Enemies = require("enemies")
-check(type(callbacks["/Script/Engine.Actor"]) == "function", "Actor spawn notification is registered")
+check(type(listeners[1]) == "function", "central actor spawn listener is registered")
 
 check(Enemies.SetPacified(true) == true, "pacify can be armed before any enemy exists")
 check(Enemies.SetAllHidden(true) == true, "hide can be armed before any enemy exists")
 check(Enemies.SetAllFrozen(true) == true, "freeze can be armed before any enemy exists")
 
 local door = makeActor("DoorController")
-registry.actors = { door }
-callbacks["/Script/Engine.Actor"](door)
+registry.actors = {}
+registry.AddActor(door)
 check(door.collision == true, "non-enemy collision is untouched")
 check(door.bHidden == false, "non-enemy visibility is untouched")
 check(door.tick == true, "non-enemy tick is untouched")
 
 local enemy = makeActor("hUgGyWugGy")
-registry.actors = { enemy }
-callbacks["/Script/Engine.Actor"](enemy)
+registry.actors = {}
+registry.AddActor(enemy)
 check(enemy.collision == false, "case-insensitive enemy match is pacified")
 check(enemy.bHidden == true, "armed hide applies to a newly spawned enemy")
 check(enemy.tick == false, "armed freeze applies to a newly spawned enemy")
@@ -104,8 +105,8 @@ check(Enemies.SetAllFrozen(false) == true, "freeze restores original tick")
 check(enemy.tick == true, "tick original true is preserved")
 
 local trigger = makeActor("HuggyTrigger")
-registry.actors = { trigger }
-callbacks["/Script/Engine.Actor"](trigger)
+registry.actors = {}
+registry.AddActor(trigger)
 check(trigger.collision == true, "known trigger helper is excluded from enemy matching")
 check(trigger.bHidden == false, "excluded trigger is not hidden")
 check(trigger.tick == true, "excluded trigger is not frozen")
