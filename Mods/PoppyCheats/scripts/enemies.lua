@@ -284,7 +284,10 @@ end
 if type(NotifyOnNewObject) == "function" then
     local ok, err = pcall(function()
         -- NotifyOnNewObject includes subclasses, so Pawn also covers Character.
-        NotifyOnNewObject("/Script/Engine.Pawn", applyActiveEnemyFlags)
+        NotifyOnNewObject("/Script/Engine.Pawn", function(actor)
+            -- Object construction callbacks are not assumed to be on the game thread.
+            ExecuteInGameThread(function() applyActiveEnemyFlags(actor) end)
+        end)
     end)
     if not ok then print("[PoppyCheats] Enemy spawn notification unavailable: " .. tostring(err) .. "\n") end
 end
