@@ -108,11 +108,17 @@ function M.ApplyNoClip(pawn, enabled)
         local collisionRestored = saved.collision == nil
         local modeRestored = saved.mode == nil
         if saved.collision ~= nil then
-            local rollbackOk = pcall(function() pawn:SetActorEnableCollision(saved.collision) end)
+            local rollbackOk = pcall(function()
+                pawn:SetActorEnableCollision(saved.collision)
+                if pawn:GetActorEnableCollision() ~= saved.collision then error("collision rollback was not confirmed") end
+            end)
             collisionRestored = rollbackOk
         end
         if saved.mode ~= nil and movement then
-            local rollbackOk = pcall(function() movement:SetMovementMode(saved.mode) end)
+            local rollbackOk = pcall(function()
+                movement:SetMovementMode(saved.mode)
+                if movement.MovementMode ~= saved.mode then error("movement rollback was not confirmed") end
+            end)
             modeRestored = rollbackOk
         end
         if collisionRestored then saved.collision = nil end
@@ -157,8 +163,14 @@ function M.ApplySpeed(pawn, enabled, multiplier)
     if not ok and enabled then
         local walkRestored = saved.walkSpeed == nil
         local flyRestored = saved.flySpeed == nil
-        if saved.walkSpeed ~= nil then walkRestored = pcall(function() movement.MaxWalkSpeed = saved.walkSpeed end) end
-        if saved.flySpeed ~= nil then flyRestored = pcall(function() movement.MaxFlySpeed = saved.flySpeed end) end
+        if saved.walkSpeed ~= nil then walkRestored = pcall(function()
+            movement.MaxWalkSpeed = saved.walkSpeed
+            if not finite(movement.MaxWalkSpeed) or math.abs(movement.MaxWalkSpeed - saved.walkSpeed) > 0.05 then error("walk speed rollback was not confirmed") end
+        end) end
+        if saved.flySpeed ~= nil then flyRestored = pcall(function()
+            movement.MaxFlySpeed = saved.flySpeed
+            if not finite(movement.MaxFlySpeed) or math.abs(movement.MaxFlySpeed - saved.flySpeed) > 0.05 then error("fly speed rollback was not confirmed") end
+        end) end
         if walkRestored then saved.walkSpeed = nil end
         if flyRestored then saved.flySpeed = nil end
     end
