@@ -1,5 +1,6 @@
 local ModMenu = require("ModMenu.ModMenu")
 local UEHelpers = require("UEHelpers")
+local Registry = require("actor_registry")
 local Player = require("player")
 local Enemies = require("enemies")
 local Extras = require("extras")
@@ -266,16 +267,20 @@ ModMenu.Register({ id = "GrabPack", title = "GrabPack", tab = "GrabPack", items 
     { type = "label", label = "Ability controls require confirmed Chapter 1 GrabPack classes and state fields." },
     { type = "button", id = "scanGrabPack", label = "Scan GrabPack Objects",
       onClick = function()
-          local matches = 0
-          local ok, actors = pcall(function() return FindAllOf("Actor") end)
-          if not ok or not actors then log("Actor scan unavailable"); return end
-          for _, actor in pairs(actors) do
-              if actor and actor:IsValid() then
+          local matches, listed = 0, 0
+          local ok, actors = pcall(function() return Registry.GetAll() end)
+          if not ok or type(actors) ~= "table" then log("Cached actor registry unavailable"); return end
+          for _, actor in ipairs(actors) do
+              local validOk, isValid = pcall(function() return actor and actor:IsValid() end)
+              if validOk and isValid == true then
                   local nameOk, name = pcall(function() return actor:GetFullName() end)
-                  if nameOk and name and (string.find(name, "GrabPack", 1, true) or string.find(name, "Hand", 1, true)) then matches = matches + 1; log("GrabPack candidate: " .. name) end
+                  if nameOk and name and (string.find(string.lower(name), "grabpack", 1, true) or string.find(string.lower(name), "hand", 1, true)) then
+                      matches = matches + 1
+                      if listed < 100 then log("GrabPack candidate: " .. name); listed = listed + 1 end
+                  end
               end
           end
-          log("GrabPack scan complete. Candidates: " .. tostring(matches))
+          log("GrabPack scan complete. Candidates: " .. tostring(matches) .. " (listed " .. tostring(listed) .. ")")
       end },
     { type = "label", label = "Read-only scan; does not alter puzzle state." },
 } })
@@ -300,14 +305,9 @@ ModMenu.Register({ id = "World", title = "World", tab = "World", items = {
     { type = "label", label = "All world searches are read-only name scans; they do not activate or bypass puzzles." },
     { type = "button", id = "worldScan", label = "Count World Actors",
       onClick = function()
-          local ok, actors = pcall(function() return FindAllOf("Actor") end)
-          if not ok or not actors then log("World scan unavailable"); return end
-          local count = 0
-          for _, actor in pairs(actors) do
-              local validOk, isValid = pcall(function() return actor and actor:IsValid() end)
-              if validOk and isValid == true then count = count + 1 end
-          end
-          log("World actor count: " .. tostring(count))
+          local ok, actors = pcall(function() return Registry.GetAll() end)
+          if not ok or type(actors) ~= "table" then log("Cached world actor registry unavailable"); return end
+          log("World actor count: " .. tostring(#actors))
       end },
 } })
 
