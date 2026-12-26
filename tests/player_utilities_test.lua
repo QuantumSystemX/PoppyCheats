@@ -79,13 +79,24 @@ local function makePawn(opts)
         forward = { X = 1, Y = 0, Z = 0 },
         camera = camera,
         failMove = false,
+        failHiddenValue = nil,
+        failHiddenAll = false,
+        failCollisionValue = nil,
+        failCollisionAll = false,
+        failScaleAll = false,
     }
     function pawn:IsValid() return self.valid end
     function pawn:GetAddress() return self.address end
     function pawn:GetFullName() return "PlayerPawn" end
     function pawn:GetActorEnableCollision() return self.collision end
-    function pawn:SetActorEnableCollision(value) self.collision = value end
-    function pawn:SetActorHiddenInGame(value) self.bHidden = value end
+    function pawn:SetActorEnableCollision(value)
+        self.collision = value
+        if self.failCollisionAll or self.failCollisionValue == value then error("simulated collision setter failure") end
+    end
+    function pawn:SetActorHiddenInGame(value)
+        self.bHidden = value
+        if self.failHiddenAll or self.failHiddenValue == value then error("simulated visibility setter failure") end
+    end
     function pawn:IsActorTickEnabled() return self.tick end
     function pawn:SetActorTickEnabled(value) self.tick = value end
     function pawn:GetActorScale3D()
@@ -93,6 +104,7 @@ local function makePawn(opts)
     end
     function pawn:SetActorScale3D(value)
         self.scale = { X = value.X, Y = value.Y, Z = value.Z }
+        if self.failScaleAll then error("simulated scale setter failure") end
     end
     function pawn:GetActorForwardVector()
         return { X = self.forward.X, Y = self.forward.Y, Z = self.forward.Z }
@@ -259,5 +271,30 @@ local matches, total, scanSuccess = Extras.ScanActors({ "player" }, { "Actor" })
 check(matches == 1 and total == 1 and scanSuccess == true, "actor scan returns consistent counts and status")
 local counts = Extras.CountActors()
 check(counts.Actor == 1 and counts.Pawn == 1, "actor counters report class counts")
+
+local faulty = makePawn()
+faulty.failHiddenValue = true
+check(Extras.SetPlayerHidden(faulty, true) == false, "visibility setter failure is reported")
+check(faulty.bHidden == false, "visibility setter exception rolls back prior state")
+faulty.failHiddenValue = nil
+faulty.failHiddenAll = true
+check(Extras.SetPlayerHidden(faulty, true) == true, "visibility remains armed when rollback itself throws")
+faulty.failHiddenAll = false
+check(Extras.SetPlayerHidden(faulty, false) == true, "visibility partial state can be restored after retry")
+
+faulty.failCollisionValue = false
+check(Extras.SetPlayerCollision(faulty, false) == false, "collision setter failure is reported")
+check(faulty.collision == true, "collision setter exception rolls back prior state")
+faulty.failCollisionValue = nil
+faulty.failCollisionAll = true
+check(Extras.SetPlayerCollision(faulty, false) == true, "collision remains armed when rollback itself throws")
+faulty.failCollisionAll = false
+check(Extras.SetPlayerCollision(faulty, true) == true, "collision partial state can be restored after retry")
+
+faulty.failScaleAll = true
+check(Extras.SetPlayerScale(faulty, 2) == true, "scale remains armed when setter and rollback throw")
+check(faulty.scale.X == 1, "scale rollback can restore even when setter reports failure")
+faulty.failScaleAll = false
+check(Extras.ResetPlayerScale(faulty) == true, "scale partial state can be reset after retry")
 
 print("[PoppyCheats tests] Passed " .. assertions .. " assertions")
