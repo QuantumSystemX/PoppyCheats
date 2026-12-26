@@ -2,6 +2,7 @@ local M = {}
 
 local actors = {}
 local classCache = {}
+local newActorListeners = {}
 local notificationsAvailable = false
 
 local function valid(obj)
@@ -19,6 +20,12 @@ end
 local function addActor(actor)
     if not valid(actor) then return false end
     actors[actorKey(actor)] = actor
+    for _, callback in ipairs(newActorListeners) do
+        local callbackOk, callbackErr = pcall(callback, actor)
+        if not callbackOk then
+            print("[PoppyCheats] Actor registry listener failed: " .. tostring(callbackErr) .. "\n")
+        end
+    end
     return true
 end
 
@@ -127,6 +134,25 @@ function M.Refresh()
         for _, actor in pairs(current) do addActor(actor) end
     end
     snapshotReady = true
+    return true
+end
+
+function M.OnNewActor(callback)
+    if type(callback) ~= "function" then return false end
+    newActorListeners[#newActorListeners + 1] = callback
+    if type(ExecuteInGameThread) == "function" then
+        local queued, queueErr = pcall(function()
+            ExecuteInGameThread(function()
+                for _, actor in pairs(actors) do
+                    local callbackOk, callbackErr = pcall(callback, actor)
+                    if not callbackOk then
+                        print("[PoppyCheats] Actor registry replay listener failed: " .. tostring(callbackErr) .. "\n")
+                    end
+                end
+            end)
+        end)
+        if not queued then print("[PoppyCheats] Could not queue actor registry listener replay: " .. tostring(queueErr) .. "\n") end
+    end
     return true
 end
 
