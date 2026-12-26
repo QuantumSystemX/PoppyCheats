@@ -19,7 +19,7 @@ local function valid(obj)
 end
 
 function M.SetPlayerHidden(pawn, hidden)
-    if not valid(pawn) then return false end
+    if not valid(pawn) or type(hidden) ~= "boolean" then return false end
     local key = actorKey(pawn)
     local ok, err = pcall(function()
         if hidden then
@@ -42,7 +42,7 @@ function M.SetPlayerHidden(pawn, hidden)
 end
 
 function M.SetPlayerCollision(pawn, enabled)
-    if not valid(pawn) then return false end
+    if not valid(pawn) or type(enabled) ~= "boolean" then return false end
     local key = actorKey(pawn)
     local ok, err = pcall(function()
         if enabled then
@@ -69,6 +69,8 @@ function M.TeleportForward(pawn, distance)
     local ok, err = pcall(function()
         local location = pawn:K2_GetActorLocation()
         local forward = pawn:GetActorForwardVector()
+        if not location or not forward or not finite(location.X) or not finite(location.Y) or not finite(location.Z)
+            or not finite(forward.X) or not finite(forward.Y) or not finite(forward.Z) then error("position or forward vector unavailable") end
         local target = {
             X = location.X + forward.X * distance,
             Y = location.Y + forward.Y * distance,
@@ -156,7 +158,7 @@ function M.ResetPlayerRotation(pawn)
         local current = pawn:K2_GetActorRotation()
         if not current or not finite(current.Yaw) then error("current yaw unavailable") end
         local changed = pawn:K2_SetActorRotation({ Pitch = 0.0, Yaw = current.Yaw, Roll = 0.0 }, false)
-        if changed == false then error("engine rejected rotation") end
+        if changed ~= true then error("engine did not confirm rotation") end
     end)
     if not ok then print("[PoppyCheats] Rotation reset error: " .. tostring(err) .. "\n") end
     return ok
