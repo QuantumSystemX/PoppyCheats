@@ -3,7 +3,11 @@ local currentPawn = nil
 local originals = {}
 local godModeEnabled = false
 
-local function valid(obj) return obj ~= nil and obj.IsValid and obj:IsValid() end
+local function valid(obj)
+    if obj == nil then return false end
+    local ok, result = pcall(function() return obj:IsValid() end)
+    return ok and result == true
+end
 local function keyFor(pawn)
     local ok, address = pcall(function() return pawn:GetAddress() end)
     return ok and tostring(address) or tostring(pawn)
@@ -137,6 +141,7 @@ local function propertyTarget(pawn, movement, property)
 end
 
 function M.SetMovementValue(pawn, property, value)
+    if value == nil then return false end
     if not valid(pawn) then pawn = currentPawn end
     if not valid(pawn) then return false end
     local movement = movementOf(pawn)
@@ -157,6 +162,7 @@ function M.SetMovementValue(pawn, property, value)
 end
 
 function M.SetMovementMultiplier(pawn, property, multiplier)
+    if type(multiplier) ~= "number" or multiplier ~= multiplier or multiplier == math.huge or multiplier == -math.huge then return false end
     if not valid(pawn) then pawn = currentPawn end
     if not valid(pawn) then return false end
     local movement = movementOf(pawn)
@@ -170,7 +176,9 @@ function M.SetMovementMultiplier(pawn, property, multiplier)
             if type(original) ~= "number" then error("numeric property unavailable: " .. property) end
             saved[key] = original
         end
-        target[property] = saved[key] * multiplier
+        local desired = saved[key] * multiplier
+        if desired ~= desired or desired == math.huge or desired == -math.huge then error("computed movement value is not finite") end
+        target[property] = desired
     end)
     if not ok then print("[PoppyCheats] " .. property .. " multiplier error: " .. tostring(err) .. "\n") end
     return ok
