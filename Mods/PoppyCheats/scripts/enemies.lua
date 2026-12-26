@@ -18,10 +18,19 @@ local function fullName(obj)
     local ok, name = pcall(function() return obj:GetFullName() end)
     return ok and name or ""
 end
-local function isEnemy(obj)
+local function isValid(obj)
     if not obj or not obj.IsValid then return false end
-    local validOk, isValid = pcall(function() return obj:IsValid() end)
-    if not validOk or not isValid then return false end
+    local ok, result = pcall(function() return obj:IsValid() end)
+    return ok and result == true
+end
+
+local function actorKey(actor)
+    local ok, address = pcall(function() return actor:GetAddress() end)
+    return ok and tostring(address) or tostring(actor)
+end
+
+local function isEnemy(obj)
+    if not isValid(obj) then return false end
     local name = fullName(obj)
     return name ~= "" and not containsAny(name, IGNORE_NAMES) and containsAny(name, ENEMY_NAMES)
 end
@@ -43,23 +52,26 @@ local function collectEnemies()
     return result
 end
 local function setActor(actor, state)
-    if not actor or not actor:IsValid() then return end
-    local key = tostring(actor:GetAddress())
-    if state then
-        if not tracked[key] then
-            local ok, collision = pcall(function() return actor:GetActorEnableCollision() end)
-            if ok then tracked[key] = { actor = actor, collision = collision }
-            else tracked[key] = { actor = actor, collision = true } end
+    if not isValid(actor) then return false end
+    local key = actorKey(actor)
+    local ok, err = pcall(function()
+        if state then
+            if not tracked[key] then
+                local collision = actor:GetActorEnableCollision()
+                if collision == nil then error("cannot read enemy collision state") end
+                tracked[key] = { actor = actor, collision = collision == true }
+            end
+            actor:SetActorEnableCollision(false)
+        else
+            local saved = tracked[key]
+            if saved then
+                actor:SetActorEnableCollision(saved.collision)
+                tracked[key] = nil
+            end
         end
-        pcall(function() actor:SetActorEnableCollision(false) end)
-        print("[PoppyCheats] Pacified: " .. fullName(actor) .. "\n")
-    else
-        local saved = tracked[key]
-        if saved then
-            pcall(function() actor:SetActorEnableCollision(saved.collision) end)
-            tracked[key] = nil
-        end
-    end
+    end)
+    if not ok then print("[PoppyCheats] Enemy collision error: " .. tostring(err) .. "\n") end
+    return ok
 end
 
 function M.Scan()
@@ -76,71 +88,87 @@ function M.Scan()
 end
 function M.SetPacified(value)
     enabled = value == true
+    local success = true
     if enabled then
         M.Scan()
     else
-        for _, saved in pairs(tracked) do
-            if saved.actor and saved.actor:IsValid() then
-                pcall(function() saved.actor:SetActorEnableCollision(saved.collision) end)
+        for key, saved in pairs(tracked) do
+            if isValid(saved.actor) then
+                local ok = pcall(function() saved.actor:SetActorEnableCollision(saved.collision) end)
+                if not ok then success = false end
             end
+            tracked[key] = nil
         end
-        tracked = {}
     end
-    return true
+    return success
 end
 
 function M.SetHiddenActor(actor, value)
-    if not actor or not actor:IsValid() then return false end
-    local key = tostring(actor:GetAddress())
-    local ok = pcall(function()
+    if not isValid(actor) then return false end
+    local key = actorKey(actor)
+    local ok, err = pcall(function()
         if value then
             if visibilitySaved[key] == nil then
-                local readOk, original = pcall(function() return actor:IsHidden() end)
-                if not readOk then return false end
+                local original = actor:IsHidden()
+                if original == nil then error("cannot read original hidden state") end
                 visibilitySaved[key] = original == true
             end
             actor:SetActorHiddenInGame(true)
         else
-            actor:SetActorHiddenInGame(visibilitySaved[key] == true)
-            visibilitySaved[key] = nil
+            local original = visibilitySaved[key]
+            if original ~= nil then
+                actor:SetActorHiddenInGame(original)
+                visibilitySaved[key] = nil
+            end
         end
     end)
+    if not ok then print("[PoppyCheats] Enemy visibility error: " .. tostring(err) .. "\n") end
     return ok
 end
 
 function M.SetFrozenActor(actor, value)
-    if not actor or not actor:IsValid() then return false end
-    local key = tostring(actor:GetAddress())
-    local ok = pcall(function()
+    if not isValid(actor) then return false end
+    local key = actorKey(actor)
+    local ok, err = pcall(function()
         if value then
             if tickSaved[key] == nil then
-                local readOk, original = pcall(function() return actor:IsActorTickEnabled() end)
-                if not readOk then return false end
+                local original = actor:IsActorTickEnabled()
+                if original == nil then error("cannot read original tick state") end
                 tickSaved[key] = original == true
             end
             actor:SetActorTickEnabled(false)
         else
-            actor:SetActorTickEnabled(tickSaved[key] ~= false)
-            tickSaved[key] = nil
+            local original = tickSaved[key]
+            if original ~= nil then
+                actor:SetActorTickEnabled(original)
+                tickSaved[key] = nil
+            end
         end
     end)
+    if not ok then print("[PoppyCheats] Enemy freeze error: " .. tostring(err) .. "\n") end
     return ok
 end
 
 function M.SetAllHidden(value)
     hidden = value == true
-    for _, actor in ipairs(collectEnemies()) do M.SetHiddenActor(actor, hidden) end
-    return true
+    local success = true
+    for _, actor in ipairs(collectEnemies()) do
+        if not M.SetHiddenActor(actor, hidden) then success = false end
+    end
+    return success
 end
 
 function M.SetAllFrozen(value)
     frozen = value == true
-    for _, actor in ipairs(collectEnemies()) do M.SetFrozenActor(actor, frozen) end
-    return true
+    local success = true
+    for _, actor in ipairs(collectEnemies()) do
+        if not M.SetFrozenActor(actor, frozen) then success = false end
+    end
+    return success
 end
 
 function M.TeleportEnemiesToPlayer(pawn)
-    if not pawn or not pawn.IsValid or not pawn:IsValid() then return 0 end
+    if not isValid(pawn) then return 0 end
     local ok, playerLocation = pcall(function() return pawn:K2_GetActorLocation() end)
     if not ok or not playerLocation then return 0 end
     local moved = 0
