@@ -19,11 +19,15 @@ end
 
 local function addActor(actor)
     if not valid(actor) then return false end
-    actors[actorKey(actor)] = actor
-    for _, callback in ipairs(newActorListeners) do
-        local callbackOk, callbackErr = pcall(callback, actor)
-        if not callbackOk then
-            print("[PoppyCheats] Actor registry listener failed: " .. tostring(callbackErr) .. "\n")
+    local key = actorKey(actor)
+    local isNew = actors[key] == nil
+    actors[key] = actor
+    if isNew then
+        for _, callback in ipairs(newActorListeners) do
+            local callbackOk, callbackErr = pcall(callback, actor)
+            if not callbackOk then
+                print("[PoppyCheats] Actor registry listener failed: " .. tostring(callbackErr) .. "\n")
+            end
         end
     end
     return true
